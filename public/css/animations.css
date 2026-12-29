@@ -1,0 +1,573 @@
+/* ==========================================================================
+   COUP: SOVEREIGN COURT — Kinetic Motion, Keyframes & FX Overlay Layer
+   ========================================================================== */
+
+/* --- Core Keyframes --- */
+
+/* 1. Minted Gold Coin Arc Flight (set --from-x/y, --to-x/y, --arc-y via inline style) */
+@keyframes coinFly {
+  0% {
+    opacity: 0;
+    transform: translate3d(var(--from-x, 0px), var(--from-y, 0px), 0) scale(0.55) rotateY(0deg);
+  }
+  12% {
+    opacity: 1;
+    transform: translate3d(
+        calc(var(--from-x, 0px) + (var(--to-x, 0px) - var(--from-x, 0px)) * 0.14),
+        calc(var(--from-y, 0px) + (var(--to-y, 0px) - var(--from-y, 0px)) * 0.14 - var(--arc-y, 44px) * 0.45),
+        0
+      )
+      scale(1.12) rotateY(140deg);
+  }
+  52% {
+    opacity: 1;
+    transform: translate3d(
+        calc((var(--from-x, 0px) + var(--to-x, 0px)) * 0.5),
+        calc((var(--from-y, 0px) + var(--to-y, 0px)) * 0.5 - var(--arc-y, 44px)),
+        0
+      )
+      scale(1.18) rotateY(420deg);
+  }
+  88% {
+    opacity: 1;
+    transform: translate3d(var(--to-x, 0px), var(--to-y, 0px), 0) scale(0.95) rotateY(680deg);
+  }
+  100% {
+    opacity: 0;
+    transform: translate3d(var(--to-x, 0px), var(--to-y, 0px), 0) scale(0.45) rotateY(720deg);
+  }
+}
+
+/* 2. Crisp Card Deal Entrance */
+@keyframes cardDealIn {
+  0% {
+    opacity: 0;
+    transform: translate3d(var(--deal-x, 0px), var(--deal-y, -48px), 0) scale(0.74) rotate(-9deg);
+  }
+  68% {
+    opacity: 1;
+    transform: translate3d(0, 4px, 0) scale(1.03) rotate(1.2deg);
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1) rotate(0deg);
+  }
+}
+
+/* 3. Dramatic Tactile Pop During 3D Flip Reveal */
+@keyframes cardFlipPop {
+  0% {
+    transform: translateY(0) scale(1);
+    filter: brightness(1);
+  }
+  42% {
+    transform: translateY(-16px) scale(1.08);
+    filter: brightness(1.18) drop-shadow(0 16px 26px rgba(212, 175, 55, 0.36));
+  }
+  100% {
+    transform: translateY(0) scale(1);
+    filter: brightness(1);
+  }
+}
+
+/* 4. Sharp Venetian Crimson-Gold Challenge Clash Flash */
+@keyframes challengeFlash {
+  0% {
+    box-shadow: 0 0 0 0 rgba(220, 38, 38, 0.85), inset 0 0 0 0 rgba(243, 217, 139, 0.7);
+    filter: brightness(1);
+  }
+  28% {
+    box-shadow: 0 0 38px 10px rgba(220, 38, 38, 0.72), inset 0 0 24px rgba(243, 217, 139, 0.45);
+    filter: brightness(1.24);
+  }
+  60% {
+    box-shadow: 0 0 18px 4px rgba(220, 38, 38, 0.35), inset 0 0 10px rgba(243, 217, 139, 0.16);
+    filter: brightness(1.06);
+  }
+  100% {
+    box-shadow: 0 0 0 0 rgba(220, 38, 38, 0), inset 0 0 0 0 rgba(243, 217, 139, 0);
+    filter: brightness(1);
+  }
+}
+
+/* 5. Tense Fracture Recoil Shake When Bluff Is Caught */
+@keyframes bluffShake {
+  0%, 100% {
+    transform: translate3d(0, 0, 0) rotate(0deg);
+  }
+  12% {
+    transform: translate3d(-10px, -2px, 0) rotate(-2.4deg);
+  }
+  26% {
+    transform: translate3d(9px, 1px, 0) rotate(2.1deg);
+  }
+  42% {
+    transform: translate3d(-7px, -1px, 0) rotate(-1.5deg);
+  }
+  58% {
+    transform: translate3d(6px, 1px, 0) rotate(1.1deg);
+  }
+  74% {
+    transform: translate3d(-3px, 0, 0) rotate(-0.5deg);
+  }
+  88% {
+    transform: translate3d(2px, 0, 0) rotate(0.3deg);
+  }
+}
+
+/* 6. Luminous Pulsing Proof / Role-Claim Aura */
+@keyframes proofHalo {
+  0%, 100% {
+    box-shadow:
+      0 14px 30px rgba(0, 0, 0, 0.72),
+      0 0 0 1.5px var(--card-bright, #f3d98b),
+      0 0 16px var(--card-glow, rgba(212, 175, 55, 0.48));
+  }
+  50% {
+    box-shadow:
+      0 18px 36px rgba(0, 0, 0, 0.78),
+      0 0 0 2.5px var(--gold-100, #f9ebc2),
+      0 0 34px var(--card-glow, rgba(243, 217, 139, 0.78)),
+      0 0 54px var(--card-glow, rgba(212, 175, 55, 0.35));
+  }
+}
+
+/* 7. Urgent Mandatory Coup Pulse (at 10+ Coins) */
+@keyframes mandatoryCoupPulse {
+  0%, 100% {
+    box-shadow:
+      0 0 0 0 rgba(220, 38, 38, 0.65),
+      0 0 18px rgba(212, 175, 55, 0.35);
+    border-color: rgba(248, 113, 113, 0.8);
+  }
+  50% {
+    box-shadow:
+      0 0 0 7px rgba(220, 38, 38, 0),
+      0 0 30px rgba(220, 38, 38, 0.72),
+      0 0 12px rgba(243, 217, 139, 0.55);
+    border-color: #fef08a;
+  }
+}
+
+/* 8. Glowing Target Selection Reticle Ring on Opponent Seats */
+@keyframes targetReticlePulse {
+  0%, 100% {
+    box-shadow:
+      0 0 0 2px rgba(243, 217, 139, 0.85),
+      0 0 18px rgba(220, 38, 38, 0.42),
+      inset 0 0 14px rgba(212, 175, 55, 0.14);
+  }
+  50% {
+    box-shadow:
+      0 0 0 4px rgba(248, 113, 113, 0.9),
+      0 0 32px rgba(220, 38, 38, 0.68),
+      inset 0 0 22px rgba(220, 38, 38, 0.24);
+  }
+}
+
+/* 9. Toast Slide-Up Notification */
+@keyframes toastSlideUp {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, 18px, 0) scale(0.96);
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+@keyframes toastFadeOut {
+  0% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+  100% {
+    opacity: 0;
+    transform: translate3d(0, -10px, 0) scale(0.96);
+  }
+}
+
+/* 10. Velvet Privacy Curtain Fade (Pass & Play) */
+@keyframes curtainFade {
+  0% {
+    opacity: 0;
+    backdrop-filter: blur(0px);
+  }
+  100% {
+    opacity: 1;
+    backdrop-filter: blur(18px);
+  }
+}
+
+/* 11. Subtle Ambient Candlelit Gold Ember Float */
+@keyframes emberFloat {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, 16px, 0) scale(0.6);
+  }
+  20% {
+    opacity: var(--ember-opacity, 0.55);
+  }
+  80% {
+    opacity: var(--ember-opacity, 0.35);
+  }
+  100% {
+    opacity: 0;
+    transform: translate3d(var(--ember-drift, 24px), -140px, 0) scale(1.1);
+  }
+}
+
+/* 12. Urgent Final-Seconds Response Countdown Pulse */
+@keyframes countdownPulse {
+  0%, 100% {
+    transform: scale(1);
+    color: #fca5a5;
+    text-shadow: 0 0 8px rgba(220, 38, 38, 0.55);
+  }
+  50% {
+    transform: scale(1.1);
+    color: #fef2f2;
+    text-shadow: 0 0 18px rgba(239, 68, 68, 0.95);
+  }
+}
+
+/* Center-Screen Theatrical Clash Banner Lifecycle */
+@keyframes calloutClashIn {
+  0% {
+    opacity: 0;
+    transform: translate3d(-50%, -50%, 0) scale(0.72);
+    letter-spacing: 0.42em;
+    filter: blur(4px);
+  }
+  18% {
+    opacity: 1;
+    transform: translate3d(-50%, -50%, 0) scale(1.04);
+    letter-spacing: 0.2em;
+    filter: blur(0);
+  }
+  28% {
+    transform: translate3d(-50%, -50%, 0) scale(1);
+  }
+  80% {
+    opacity: 1;
+    transform: translate3d(-50%, -50%, 0) scale(1);
+    filter: blur(0);
+  }
+  100% {
+    opacity: 0;
+    transform: translate3d(-50%, -56%, 0) scale(1.05);
+    filter: blur(2px);
+  }
+}
+
+@keyframes roleBannerFloat {
+  0% {
+    opacity: 0;
+    transform: translate3d(-50%, 14px, 0) scale(0.92);
+  }
+  16% {
+    opacity: 1;
+    transform: translate3d(-50%, 0, 0) scale(1);
+  }
+  82% {
+    opacity: 1;
+    transform: translate3d(-50%, -4px, 0) scale(1);
+  }
+  100% {
+    opacity: 0;
+    transform: translate3d(-50%, -14px, 0) scale(0.97);
+  }
+}
+
+@keyframes shimmerSweep {
+  0% {
+    background-position: -200% 0;
+  }
+  100% {
+    background-position: 200% 0;
+  }
+}
+
+/* ==========================================================================
+   Animation Utility Classes
+   ========================================================================== */
+
+.anim-coin-fly {
+  animation: coinFly var(--coin-dur, 720ms) var(--ease-out-expo, cubic-bezier(0.16, 1, 0.3, 1)) forwards;
+}
+
+.anim-card-deal {
+  animation: cardDealIn 460ms var(--ease-out-expo, cubic-bezier(0.16, 1, 0.3, 1)) backwards;
+}
+
+.anim-card-flip-pop {
+  animation: cardFlipPop 580ms var(--ease-card-flip, cubic-bezier(0.22, 1, 0.36, 1));
+}
+
+.anim-challenge-flash {
+  animation: challengeFlash 720ms var(--ease-smooth, ease-out);
+}
+
+.anim-bluff-shake {
+  animation: bluffShake 560ms cubic-bezier(0.36, 0.07, 0.19, 0.97);
+}
+
+.anim-proof-halo {
+  animation: proofHalo 1.5s ease-in-out infinite;
+}
+
+.anim-mandatory-coup {
+  animation: mandatoryCoupPulse 1.4s ease-in-out infinite;
+}
+
+.anim-target-reticle {
+  animation: targetReticlePulse 1.25s ease-in-out infinite;
+}
+
+.anim-toast-in {
+  animation: toastSlideUp 280ms var(--ease-out-expo, cubic-bezier(0.16, 1, 0.3, 1)) forwards;
+}
+
+.anim-toast-out {
+  animation: toastFadeOut 220ms ease-in forwards;
+}
+
+.anim-curtain-in {
+  animation: curtainFade 320ms var(--ease-smooth, ease-out) forwards;
+}
+
+.anim-ember {
+  animation: emberFloat var(--ember-dur, 7s) linear infinite;
+}
+
+.anim-countdown-pulse {
+  animation: countdownPulse 0.85s ease-in-out infinite;
+}
+
+/* ==========================================================================
+   Floating Animation Overlay Layer (.fx-layer)
+   ========================================================================== */
+
+.fx-layer {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: var(--z-fx, 80);
+  overflow: hidden;
+  contain: layout style;
+}
+
+/* --- Flying Minted Sovereign Gold Coin Particle --- */
+.fx-coin {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 24px;
+  height: 24px;
+  margin-left: -12px;
+  margin-top: -12px;
+  border-radius: 50%;
+  background: radial-gradient(
+    circle at 34% 30%,
+    #fff7d6 0%,
+    #f3d98b 28%,
+    #d4af37 64%,
+    #7d5c0f 100%
+  );
+  border: 1.5px solid #fdf8e8;
+  box-shadow:
+    0 4px 12px rgba(0, 0, 0, 0.7),
+    0 0 14px rgba(243, 217, 139, 0.65),
+    inset 0 0 0 2px rgba(139, 105, 20, 0.65);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  will-change: transform, opacity;
+}
+
+.fx-coin::after {
+  content: "✦";
+  font-size: 10px;
+  line-height: 1;
+  color: rgba(92, 68, 12, 0.9);
+  text-shadow: 0 1px 0 rgba(255, 250, 232, 0.55);
+}
+
+/* --- Ambient Candlelit Gold Ember Mote --- */
+.fx-ember {
+  position: absolute;
+  width: var(--ember-size, 3px);
+  height: var(--ember-size, 3px);
+  border-radius: 50%;
+  background: radial-gradient(circle, #fef3c7 0%, #d4af37 55%, transparent 100%);
+  box-shadow: 0 0 8px rgba(243, 217, 139, 0.7);
+  pointer-events: none;
+  will-change: transform, opacity;
+}
+
+/* --- Dramatic Center-Screen Clash Callout Banner --- */
+.fx-callout {
+  position: fixed;
+  top: 44%;
+  left: 50%;
+  transform: translate3d(-50%, -50%, 0);
+  min-width: min(440px, 86vw);
+  max-width: 90vw;
+  padding: 18px 36px;
+  text-align: center;
+  border-radius: var(--radius-md, 10px);
+  background: linear-gradient(
+    90deg,
+    rgba(8, 11, 16, 0.08) 0%,
+    rgba(10, 14, 22, 0.94) 18%,
+    rgba(14, 19, 30, 0.96) 50%,
+    rgba(10, 14, 22, 0.94) 82%,
+    rgba(8, 11, 16, 0.08) 100%
+  );
+  border-top: 2px solid var(--callout-accent, var(--gold-400, #d4af37));
+  border-bottom: 2px solid var(--callout-accent, var(--gold-400, #d4af37));
+  box-shadow:
+    0 20px 56px rgba(0, 0, 0, 0.8),
+    0 0 42px var(--callout-glow, rgba(212, 175, 55, 0.42));
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  animation: calloutClashIn var(--callout-dur, 1850ms) var(--ease-out-expo, cubic-bezier(0.16, 1, 0.3, 1)) forwards;
+  will-change: transform, opacity;
+}
+
+.fx-callout__eyebrow {
+  font-family: var(--font-mono, monospace);
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.28em;
+  text-transform: uppercase;
+  color: var(--callout-bright, var(--gold-200, #f3d98b));
+  margin-bottom: 4px;
+}
+
+.fx-callout__title {
+  font-family: var(--font-display, 'Cinzel', Georgia, serif);
+  font-size: clamp(1.45rem, 3.4vw, 2.35rem);
+  font-weight: 700;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  color: var(--text-ivory, #f4efe6);
+  text-shadow:
+    0 2px 10px rgba(0, 0, 0, 0.9),
+    0 0 24px var(--callout-glow, rgba(212, 175, 55, 0.65));
+  line-height: 1.15;
+}
+
+.fx-callout__subtitle {
+  margin-top: 6px;
+  font-family: var(--font-serif, 'Cormorant Garamond', Georgia, serif);
+  font-size: 1.05rem;
+  font-style: italic;
+  color: var(--text-parchment, #a9a295);
+  letter-spacing: 0.03em;
+}
+
+/* Clash Callout Semantic Themes */
+.fx-callout--challenge {
+  --callout-accent: #dc2626;
+  --callout-bright: #fca5a5;
+  --callout-glow: rgba(220, 38, 38, 0.6);
+}
+
+.fx-callout--bluff {
+  --callout-accent: #ef4444;
+  --callout-bright: #fecaca;
+  --callout-glow: rgba(239, 68, 68, 0.68);
+}
+
+.fx-callout--proof {
+  --callout-accent: #d4af37;
+  --callout-bright: #f9ebc2;
+  --callout-glow: rgba(243, 217, 139, 0.62);
+}
+
+.fx-callout--block {
+  --callout-accent: #38bdf8;
+  --callout-bright: #bae6fd;
+  --callout-glow: rgba(56, 189, 248, 0.5);
+}
+
+.fx-callout--coup {
+  --callout-accent: #b91c1c;
+  --callout-bright: #f3d98b;
+  --callout-glow: rgba(185, 28, 28, 0.72);
+  background: linear-gradient(
+    90deg,
+    rgba(8, 11, 16, 0.12) 0%,
+    rgba(69, 10, 10, 0.94) 22%,
+    rgba(92, 14, 18, 0.96) 50%,
+    rgba(69, 10, 10, 0.94) 78%,
+    rgba(8, 11, 16, 0.12) 100%
+  );
+}
+
+.fx-callout--gold {
+  --callout-accent: #d4af37;
+  --callout-bright: #f3d98b;
+  --callout-glow: rgba(212, 175, 55, 0.48);
+}
+
+/* --- Floating Role-Claim Crest Banner --- */
+.fx-role-banner {
+  position: fixed;
+  top: 22%;
+  left: 50%;
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 18px 8px 12px;
+  border-radius: var(--radius-pill, 9999px);
+  background: rgba(10, 14, 22, 0.92);
+  border: 1.5px solid var(--banner-accent, var(--gold-400, #d4af37));
+  box-shadow:
+    0 12px 28px rgba(0, 0, 0, 0.65),
+    0 0 20px var(--banner-glow, rgba(212, 175, 55, 0.36));
+  backdrop-filter: blur(10px);
+  color: var(--text-ivory, #f4efe6);
+  font-family: var(--font-display, 'Cinzel', Georgia, serif);
+  font-size: 0.875rem;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  animation: roleBannerFloat var(--banner-dur, 1750ms) var(--ease-out-expo, cubic-bezier(0.16, 1, 0.3, 1)) forwards;
+}
+
+.fx-role-banner__icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  background: rgba(212, 175, 55, 0.16);
+  border: 1px solid var(--banner-accent, var(--gold-400, #d4af37));
+  color: var(--gold-100, #f9ebc2);
+}
+
+/* --- Reduced Motion Respect --- */
+@media (prefers-reduced-motion: reduce) {
+  .anim-coin-fly,
+  .anim-card-deal,
+  .anim-card-flip-pop,
+  .anim-challenge-flash,
+  .anim-bluff-shake,
+  .anim-proof-halo,
+  .anim-mandatory-coup,
+  .anim-target-reticle,
+  .anim-ember,
+  .anim-countdown-pulse {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+  }
+
+  .fx-callout {
+    animation: toastSlideUp 220ms ease-out forwards;
+  }
+}

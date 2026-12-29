@@ -1,0 +1,13 @@
+{
+  "tasks": {
+    "dev": "deno run --allow-net --allow-read --allow-write --allow-env --watch server/main.ts",
+    "start": "deno run --allow-net --allow-read --allow-write --allow-env server/main.ts",
+    "test": "deno test --allow-read --allow-write server/tests/",
+    "check": "deno check server/main.ts server/tests/*.ts"
+  },
+  "compilerOptions": {
+    "strict": true,
+    "noImplicitAny": true,
+    "strictNullChecks": true
+  }
+}
