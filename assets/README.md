@@ -1,0 +1,24 @@
+# Darbar (दरबार) — Physical Kit Visual Bill of Materials
+
+> **Note:** These 8 studio product mockups (`1200×800` PNG) were rendered from Darbar's real card portraits, House Colors ([`public/js/cardRenderer.js`](../public/js/cardRenderer.js#L25-L32)), and palette as concept mockups for a physical board game edition. Test-scan the QR card and complete CMYK / 300 DPI / `3 mm` bleed prepress checks before factory printing.
+
+| Visualization | Component | Exact Qty | Why Darbar Specifically Needs It |
+| --- | --- | --- | --- |
+| ![Role (Influence) Cards](./kit_01_role_cards.png) | **Role (Influence) Cards** | **21** (+3 spare/bonus to fill a press sheet) | 4× each core role (`Yuvaraj`, `Senapati`, `Jasoos`, `Mantri`, `Tahsildar`) + 1× `Vetal` (4–6P only). Use 310–330 gsm black-core linen stock so no light leaks through cards in bright rooms. |
+| ![Double-Sided Reference Mats](./kit_02_reference_mats.png) | **Double-Sided Reference Mats** | **6** (1 per House Color) | `Ruby`, `Peacock`, `Saffron`, `Amethyst`, `Jade`, `Coral` (matching [`cardRenderer.js`](../public/js/cardRenderer.js#L25-L32)). Darbar has 11 actions (more than Coup's 7), so players need a clean visual chart of costs, blocks, `Loot` pairs, `MaarKaat` (5c), and `Balidhaan` (10c) right in front of them. |
+| ![Rajkosh Coins (Mohurs)](./kit_03_mohur_coins.png) | **Rajkosh Coins (Mohurs)** | **70–75 total value** *(do not copy Coup's 50)* | 6P simulations via [`scripts/analyze_mechanics.ts`](../scripts/analyze_mechanics.ts) drained a 60-coin digital treasury down to 6 coins left. A smart, cost-effective mix is `55 × 1-Mohur` + `4 × 5-Mohur` (75 total value) — or `72` single-denomination coins if you want simpler tactile stacking. |
+| ![Rajkosh Centerpiece and Velvet Potli Pouch](./kit_04_rajkosh_potli.png) | **Rajkosh Centerpiece / Pouch** | **1** | A cloth silk/velvet *potli* drawstring pouch (doubles as coin storage in the box) plus an optional folded rigid tray / felt well so `MaarKaat`/`Hathya`/`Balidhaan` spends are unmistakable. |
+| ![Escrow Ring / Resolution Mat](./kit_05_escrow_ring.png) | **Escrow Ring / Resolution Mat** | **1** | Small coaster-sized card or felt ring where `5c` `MaarKaat`, `10c` `Balidhaan`, and `5c` escape payments sit in escrow until the challenge ladder finishes. Prevents table arguments over who paid what. |
+| ![House Crest Tokens and Samrat Marker](./kit_06_crest_tokens.png) | **House Crest / Turn Tokens** | **6 + 1 Samrat Marker** | 6 matching jewel-tone tokens help track seat colors and `MaarKaat`'s clockwise purge target; 1 distinct Samrat crown/lotus token marks the starting player. |
+| ![Pocket Rulebook Booklet](./kit_07_rulebook.png) | **Rulebook Booklet** | **1** (`12–16 pp`) | Pocket-sized saddle-stitched booklet with visual flowcharts for `Loot` pairs, `MaarKaat` purge ladder, and `Balidhaan` 5c escape—plus a 1-page "First Turn Quick-Start." |
+| ![Companion App QR Card](./kit_08_qr_card.png) | **Companion App QR Card** | **1** | Links straight to https://darbar-court.onrender.com/ for solo practice vs AI bots, built-in challenge countdown timer, voice narration, and scheduled rooms. Huge retention flywheel. |
+
+---
+
+## Pre-Press Notes Before Prototyping
+
+- **Card sizing:** Decide between **Poker (`63.5 × 88 mm`)** for lowest box/freight cost vs. **Tarot (`70 × 120 mm`)** to showcase the full miniature portrait detail.
+- **Spare press-sheet slots (cards 22–24):** Decide what fills them (e.g., optional **2nd `Vetal`** for a wilder 6P variant, **Samrat title card**, or **companion QR card**).
+- **Coin material:** Punchboard cardboard (`Standard Edition`) vs. antique-brass stamped metal Mohurs (`Collector's Edition`).
+- **Rulebook lock:** Finalize the 4 edge-case rulings (`Balidhaan` Step 1 vs. Step 2 escrow/refund timing, `MaarKaat` 1st-miss penalty, early termination when the initiator is eliminated, and `0`-coin/`1`-card Table Loot handling) before printing.
+- **QR verification:** Generated as an ISO/IEC 18004 Version 3-L SVG encoding `https://darbar-court.onrender.com/`; verify with a phone camera before printing bulk copies.
