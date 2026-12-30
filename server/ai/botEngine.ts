@@ -23,12 +23,12 @@ export interface BotDecision {
 }
 
 const ROLE_VALUE: Record<Role, number> = {
-  Tahsildar: 5.2,
-  Yuvaraj: 5.0,
-  Mantri: 4.8,
-  Senapati: 4.5,
-  Vetal: 4.9,
-  Jasoos: 4.0,
+  Tahsildar: 5.5,
+  Mantri: 5.3,
+  Vetal: 5.4,
+  Yuvaraj: 4.5,
+  Senapati: 4.6,
+  Jasoos: 3.9,
 };
 
 function clamp(v: number, min: number, max: number): number {
@@ -43,6 +43,14 @@ function countRole(roles: Role[], target: Role): number {
   let n = 0;
   for (const r of roles) if (r === target) n += 1;
   return n;
+}
+
+function isStrong(diff: BotDifficulty): boolean {
+  return diff === "expert" || diff === "grandmaster";
+}
+
+function isGM(diff: BotDifficulty): boolean {
+  return diff === "grandmaster";
 }
 
 export class BotBrainManager {
@@ -140,12 +148,21 @@ export class BotBrainManager {
     };
   }
 
-  private pickThreatTarget(opponents: PublicPlayerState[], easy: boolean, rng: () => number): PublicPlayerState {
-    if (easy) return pickRandom(opponents, rng);
+  private pickThreatTarget(
+    opponents: PublicPlayerState[],
+    difficulty: BotDifficulty,
+    rng: () => number,
+  ): PublicPlayerState {
+    if (difficulty === "easy") return pickRandom(opponents, rng);
     return [...opponents].sort((a, b) => {
-      const scoreA = a.liveCardCount * 10 + a.coins * 1.4;
-      const scoreB = b.liveCardCount * 10 + b.coins * 1.4;
-      return scoreB - scoreA;
+      // GM prioritizes players 1 turn from Hathya (6-9c) or with 2 lives + wealth
+      const dangerA = isGM(difficulty)
+        ? a.liveCardCount * 11 + a.coins * 1.9 + (a.coins >= 8 ? 14 : a.coins >= 5 ? 6 : 0)
+        : a.liveCardCount * 10 + a.coins * 1.4;
+      const dangerB = isGM(difficulty)
+        ? b.liveCardCount * 11 + b.coins * 1.9 + (b.coins >= 8 ? 14 : b.coins >= 5 ? 6 : 0)
+        : b.liveCardCount * 10 + b.coins * 1.4;
+      return dangerB - dangerA;
     })[0];
   }
 
@@ -163,30 +180,39 @@ export class BotBrainManager {
     const allowed = new Set<ActionType>(legal.allowedActions);
     const opponents = this.tracker.getAliveOpponents(state, bot.id);
     const unseen = this.tracker.getUnseenCounts(state, bot.id);
-    const target = this.pickThreatTarget(opponents, difficulty === "easy", rng);
+    const target = this.pickThreatTarget(opponents, difficulty, rng);
     const richTargets = opponents.filter((o) => o.coins > 0);
     const richest = richTargets.length > 0
-      ? [...richTargets].sort((a, b) => b.coins - a.coins)[0]
+      ? [...richTargets].sort((a, b) => {
+        if (isGM(difficulty)) {
+          // Prefer stealing from someone at 7-9c to deny Hathya threshold!
+          const bonusA = a.coins >= 7 && a.coins <= 9 ? 5 : 0;
+          const bonusB = b.coins >= 7 && b.coins <= 9 ? 5 : 0;
+          return (b.coins + bonusB) - (a.coins + bonusA);
+        }
+        return b.coins - a.coins;
+      })[0]
       : null;
+    const owns = (r: Role) => countRole(liveRoles, r);
 
-    // Mandatory 10+ coins rule: Hathya or Balidhaan
+    // 1. Mandatory 10+ coins rule
     if (legal.mustHathyaOrBalidhaan) {
       if (allowed.has("balidhaan") && state.hasVetal) {
-        const ownsVetal = liveRoles.includes("Vetal");
+        const ownsVetal = owns("Vetal") >= 1;
         const aliveAllOne = state.players.filter((p) => !p.eliminated).every((p) => p.liveCardCount === 1);
         const poorOthers = opponents.every((o) => o.coins < BALIDHAAN_ESCAPE_COST);
-        if (ownsVetal && (aliveAllOne && poorOthers)) {
+        if (ownsVetal && aliveAllOne && poorOthers) {
           return this.wrap(
             bot,
             difficulty,
             { type: "declare_action", playerId: bot.id, action: "balidhaan" },
             "Balidhaan (Anti-Draw)",
-            "Forced 10+ action: anti-draw win conditions met with Vetal!",
-            0.96,
+            "Anti-draw win locked: no opponent can survive or afford 5c escape!",
+            0.99,
             roleBeliefs,
           );
         }
-        if (ownsVetal && difficulty !== "easy" && rng() < 0.25) {
+        if (ownsVetal && difficulty !== "easy" && !isGM(difficulty) && rng() < 0.22) {
           return this.wrap(
             bot,
             difficulty,
@@ -203,32 +229,71 @@ export class BotBrainManager {
         difficulty,
         { type: "declare_action", playerId: bot.id, action: "hathya", targetId: target.id },
         `Hathya ${target.name}`,
-        `Mandatory 10+ action: launching Hathya (8c) on ${target.name}.`,
-        0.95,
+        `Mandatory 10+ action: Hathya (8c) on ${target.name}.`,
+        0.96,
         roleBeliefs,
       );
     }
 
-    // Voluntary Hathya at 8-9 coins (always for Interm/Expert, often for Easy)
+    // 2. Easy plays passively / randomly delays Hathya
     if (allowed.has("hathya") && bot.coins >= HATHYA_COST) {
-      const chance = difficulty === "easy" ? 0.65 : 1.0;
+      const chance = difficulty === "easy" ? 0.42 : 1.0;
       if (rng() < chance) {
+        // GM prefers lethal finish in 1v1 or biggest threat
+        const lethal = opponents.find((o) => o.liveCardCount === 1);
+        const finalTarget = isGM(difficulty) && opponents.length === 1 && lethal ? lethal : target;
         return this.wrap(
           bot,
           difficulty,
-          { type: "declare_action", playerId: bot.id, action: "hathya", targetId: target.id },
-          `Hathya ${target.name}`,
-          `Spending 8 coins to eliminate an Influence from ${target.name}.`,
-          0.9,
+          { type: "declare_action", playerId: bot.id, action: "hathya", targetId: finalTarget.id },
+          `Hathya ${finalTarget.name}`,
+          `Spending 8 coins to strike ${finalTarget.name}.`,
+          0.92,
           roleBeliefs,
         );
       }
     }
 
-    const owns = (r: Role) => countRole(liveRoles, r);
-    const activeRoles = getActiveRoles(state.players.length);
+    // 3. Grandmaster 1v1 Hathya-race solver
+    if (isGM(difficulty) && opponents.length === 1) {
+      const opp = opponents[0];
+      // Guaranteed closeout: safe Kamaai reaches 8c while opp is far behind
+      if (bot.coins === 7 && opp.coins < 6 && allowed.has("kamaai")) {
+        return this.wrap(
+          bot,
+          difficulty,
+          { type: "declare_action", playerId: bot.id, action: "kamaai" },
+          "Kamaai (Lock)",
+          "1v1 solver: safe +1 locks 8-coin Hathya next turn with zero bluff risk.",
+          0.94,
+          roleBeliefs,
+        );
+      }
+      // Emergency denial: opp is at 8+ coins and bot has Mantri (or can bluff Mantri)
+      if (opp.coins >= 8 && opp.coins <= 9 && allowed.has("chori") && (owns("Mantri") >= 1 || (unseen.Mantri >= 1 && bot.liveCardCount >= 2))) {
+        return this.wrap(
+          bot,
+          difficulty,
+          { type: "declare_action", playerId: bot.id, action: "chori", targetId: opp.id },
+          `Chori ${opp.name} (Deny)`,
+          `1v1 solver: denying ${opp.name}'s 8-coin Hathya threshold!`,
+          owns("Mantri") >= 1 ? 0.9 : 0.64,
+          roleBeliefs,
+        );
+      }
+    }
 
-    // Truthful strong options first
+    // 4. Easy naive playstyle: frequently takes Kamaai/Qarz even with strong roles
+    if (difficulty === "easy") {
+      if (rng() < 0.42 && allowed.has("kamaai")) {
+        return this.wrap(bot, difficulty, { type: "declare_action", playerId: bot.id, action: "kamaai" }, "Kamaai", "Taking 1 safe coin.", 0.5);
+      }
+      if (rng() < 0.35 && allowed.has("qarz")) {
+        return this.wrap(bot, difficulty, { type: "declare_action", playerId: bot.id, action: "qarz" }, "Qarz", "Trying Foreign Aid.", 0.45);
+      }
+    }
+
+    const activeRoles = getActiveRoles(state.players.length);
     const candidates: Array<{ cmd: GameCommand; label: string; reason: string; score: number }> = [];
 
     if (allowed.has("kamaai")) {
@@ -236,9 +301,10 @@ export class BotBrainManager {
         cmd: { type: "declare_action", playerId: bot.id, action: "kamaai" },
         label: "Kamaai",
         reason: "Safe +1 coin from the Rajkosh.",
-        score: 2.0,
+        score: isGM(difficulty) && bot.coins === 7 ? 5.6 : 2.1,
       });
     }
+
     if (allowed.has("qarz")) {
       const maxTahsildar = Math.max(
         0,
@@ -247,115 +313,125 @@ export class BotBrainManager {
       candidates.push({
         cmd: { type: "declare_action", playerId: bot.id, action: "qarz" },
         label: "Qarz",
-        reason: `Requesting +2 coins (max Tahsildar risk ${Math.round(maxTahsildar * 100)}%).`,
-        score: difficulty === "easy" ? 3.5 : 4.2 - maxTahsildar * 3.1,
+        reason: `Requesting +2 (Tahsildar block risk ${Math.round(maxTahsildar * 100)}%).`,
+        score: difficulty === "easy" ? 3.8 : 4.5 - maxTahsildar * (isGM(difficulty) ? 3.9 : 3.0),
       });
     }
+
     if (allowed.has("tax")) {
       if (owns("Tahsildar") >= 1) {
         candidates.push({
           cmd: { type: "declare_action", playerId: bot.id, action: "tax" },
-          label: "Tax (Tahsildar)",
-          reason: "Truthful Tahsildar Tax (+3 coins).",
-          score: 6.0,
+          label: "Tax",
+          reason: "Truthful Tahsildar Tax (+3c).",
+          score: isGM(difficulty) ? 6.5 : 6.0,
         });
-      } else if (unseen.Tahsildar >= 1 && (difficulty === "easy" ? rng() < 0.1 : rng() < (difficulty === "expert" ? 0.34 : 0.25))) {
-        candidates.push({
-          cmd: { type: "declare_action", playerId: bot.id, action: "tax" },
-          label: "Tax (Bluff)",
-          reason: `Bluffing Tahsildar (${unseen.Tahsildar} unseen copies).`,
-          score: 5.5,
-        });
+      } else if (
+        unseen.Tahsildar >= 1 &&
+        rng() < (isGM(difficulty) ? 0.36 : difficulty === "expert" ? 0.28 : difficulty === "intermediate" ? 0.2 : 0.08)
+      ) {
+        // GM avoids risky bluffs on last life when behind on coin-count
+        if (!isGM(difficulty) || bot.liveCardCount >= 2 || bot.coins < 4) {
+          candidates.push({
+            cmd: { type: "declare_action", playerId: bot.id, action: "tax" },
+            label: "Tax (Bluff)",
+            reason: `Calculated Tahsildar bluff (${unseen.Tahsildar} unseen).`,
+            score: isGM(difficulty) ? 6.1 : 5.4,
+          });
+        }
       }
     }
+
     if (allowed.has("chori") && richest) {
       const amt = Math.min(2, richest.coins);
+      const pBlock = Math.max(
+        this.tracker.estimateHoldsRole(state, bot.id, richest.id, "Mantri"),
+        this.tracker.estimateHoldsRole(state, bot.id, richest.id, "Jasoos"),
+      );
       if (owns("Mantri") >= 1 && amt >= 1) {
         candidates.push({
           cmd: { type: "declare_action", playerId: bot.id, action: "chori", targetId: richest.id },
           label: `Chori ${richest.name}`,
-          reason: `Truthful Mantri steal (${amt}c) from ${richest.name}.`,
-          score: amt >= 2 ? 5.6 : 3.2,
+          reason: `Truthful Mantri Chori (${amt}c from ${richest.name}).`,
+          score: amt >= 2 ? (isGM(difficulty) ? 6.8 - pBlock * 1.4 : 5.8) : 3.4,
         });
       } else if (
         difficulty !== "easy" &&
         owns("Mantri") === 0 &&
         unseen.Mantri >= 1 &&
         amt >= 2 &&
-        rng() < 0.18
+        bot.liveCardCount >= 2 &&
+        rng() < (isGM(difficulty) ? 0.22 : 0.14)
       ) {
         candidates.push({
           cmd: { type: "declare_action", playerId: bot.id, action: "chori", targetId: richest.id },
           label: `Chori ${richest.name} (Bluff)`,
-          reason: `Bluffing Mantri to steal ${amt}c from ${richest.name}.`,
-          score: 4.8,
+          reason: `Bluffing Mantri against ${richest.name} (${Math.round(pBlock * 100)}% block risk).`,
+          score: 5.0 - pBlock * 1.2,
         });
       }
     }
+
     if (allowed.has("loot_single") && richest && richest.coins >= 3) {
       if (owns("Mantri") >= 2) {
         candidates.push({
           cmd: { type: "declare_action", playerId: bot.id, action: "loot_single", targetId: richest.id },
-          label: `Loot Single ${richest.name}`,
-          reason: `Holding 2 Mantris! Stealing 3c from ${richest.name}.`,
-          score: 6.8,
+          label: `Loot ${richest.name}`,
+          reason: `Double Mantri Loot (3c from ${richest.name})!`,
+          score: 7.4,
         });
-      } else if (difficulty === "expert" && unseen.Mantri >= 2 && rng() < 0.06) {
+      } else if (isGM(difficulty) && unseen.Mantri >= 2 && bot.liveCardCount === 2 && rng() < 0.05) {
         candidates.push({
           cmd: { type: "declare_action", playerId: bot.id, action: "loot_single", targetId: richest.id },
-          label: `Loot Single ${richest.name} (Bluff)`,
-          reason: "High-risk double-Mantri bluff against rich leader.",
-          score: 4.6,
+          label: `Loot ${richest.name} (Bluff)`,
+          reason: "High-ceiling Grandmaster double-Mantri bluff.",
+          score: 5.2,
         });
       }
     }
+
     if (allowed.has("loot_table") && richTargets.length >= 2) {
-      const potential = richTargets.length;
       if (owns("Mantri") >= 2) {
         candidates.push({
           cmd: { type: "declare_action", playerId: bot.id, action: "loot_table" },
-          label: "Loot (Table)",
-          reason: `Holding 2 Mantris! Raiding 1c from ${potential} players.`,
-          score: 4.0 + potential * 1.15,
-        });
-      } else if (difficulty === "expert" && unseen.Mantri >= 2 && potential >= 3 && rng() < 0.08) {
-        candidates.push({
-          cmd: { type: "declare_action", playerId: bot.id, action: "loot_table" },
-          label: "Loot (Table Bluff)",
-          reason: `Aggressive 2-Mantri Table Loot bluff for up to ${potential}c.`,
-          score: 4.7,
+          label: "Table Loot",
+          reason: `Double Mantri Table Loot (${richTargets.length} targets)!`,
+          score: 4.5 + richTargets.length * 1.25,
         });
       }
     }
+
     if (allowed.has("vadh") && bot.coins >= VADH_COST) {
       const pYuvaraj = this.tracker.estimateHoldsRole(state, bot.id, target.id, "Yuvaraj");
       if (owns("Senapati") >= 1) {
+        const lethalBonus = isGM(difficulty) && target.liveCardCount === 1 ? 1.6 : 0;
         candidates.push({
           cmd: { type: "declare_action", playerId: bot.id, action: "vadh", targetId: target.id },
           label: `Vadh ${target.name}`,
           reason: `Truthful Senapati Vadh on ${target.name} (Yuvaraj risk ${Math.round(pYuvaraj * 100)}%).`,
-          score: 6.4 - pYuvaraj * 2.2,
+          score: 6.5 + lethalBonus - pYuvaraj * 2.5,
         });
-      } else if (difficulty !== "easy" && unseen.Senapati >= 1 && target.liveCardCount === 1 && rng() < 0.16) {
+      } else if (isStrong(difficulty) && unseen.Senapati >= 1 && target.liveCardCount === 1 && bot.liveCardCount >= 2 && rng() < 0.14) {
         candidates.push({
           cmd: { type: "declare_action", playerId: bot.id, action: "vadh", targetId: target.id },
           label: `Vadh ${target.name} (Bluff)`,
-          reason: `Opportunistic Vadh bluff to finish ${target.name}.`,
-          score: 4.9,
+          reason: "Finishing pressure with calculated Senapati bluff.",
+          score: 5.1 - pYuvaraj * 1.8,
         });
       }
     }
+
     if (allowed.has("adal_badal") && owns("Jasoos") >= 1) {
       const weakHand = liveRoles.every((r) => r === "Jasoos" || r === "Yuvaraj");
       candidates.push({
         cmd: { type: "declare_action", playerId: bot.id, action: "adal_badal" },
         label: "Adal-Badal",
-        reason: "Refreshing hand with Jasoos.",
-        score: weakHand ? 5.1 : 3.4,
+        reason: "Cycling weak hand with Jasoos.",
+        score: weakHand ? (isGM(difficulty) ? 5.9 : 5.2) : 3.1,
       });
     }
+
     if (allowed.has("maarkaat") && state.hasVetal) {
-      // Pick the role most likely held by opponents (and not held twice by bot)
       const purgeCandidates = activeRoles.filter((r) => r !== "Vetal");
       const bestRole = [...purgeCandidates].sort((a, b) => {
         const expA = opponents.reduce((s, o) => s + this.tracker.estimateHoldsRole(state, bot.id, o.id, a), 0);
@@ -366,15 +442,15 @@ export class BotBrainManager {
         candidates.push({
           cmd: { type: "declare_action", playerId: bot.id, action: "maarkaat", purgedRole: bestRole },
           label: `MaarKaat (${bestRole})`,
-          reason: `Unleashing Vetal's purge targeting ${bestRole}.`,
-          score: difficulty === "easy" ? 5.2 : 6.7,
+          reason: `Unleashing Vetal's purge targeting highest-probability role (${bestRole}).`,
+          score: difficulty === "easy" ? 5.0 : isGM(difficulty) ? 7.8 : 7.0,
         });
-      } else if (difficulty === "easy" && rng() < 0.06) {
+      } else if (difficulty === "easy" && rng() < 0.08) {
         candidates.push({
           cmd: { type: "declare_action", playerId: bot.id, action: "maarkaat", purgedRole: pickRandom(purgeCandidates, rng) },
           label: "MaarKaat (Bluff)",
           reason: "Reckless Vetal bluff!",
-          score: 5.0,
+          score: 5.5,
         });
       }
     }
@@ -391,15 +467,11 @@ export class BotBrainManager {
       );
     }
 
-    // Small noise so bots don't play identically
-    const scored = candidates.map((c) => ({
-      ...c,
-      score: c.score + (difficulty === "easy" ? rng() * 3.0 : rng() * 0.7),
-    }));
+    const noise = difficulty === "easy" ? 3.8 : difficulty === "intermediate" ? 1.1 : difficulty === "expert" ? 0.55 : 0.22;
+    const scored = candidates.map((c) => ({ ...c, score: c.score + rng() * noise }));
     scored.sort((a, b) => b.score - a.score);
     const chosen = scored[0];
-
-    return this.wrap(bot, difficulty, chosen.cmd, chosen.label, chosen.reason, 0.76, roleBeliefs);
+    return this.wrap(bot, difficulty, chosen.cmd, chosen.label, chosen.reason, isGM(difficulty) ? 0.88 : 0.76, roleBeliefs);
   }
 
   private decideActionResponse(
@@ -414,58 +486,57 @@ export class BotBrainManager {
     const pa = state.pendingAction;
     if (!pa) return null;
 
-    // 1. Challenge impossible claims (0 unseen copies, or 2-card claim with <2 unseen!)
     if (legal.canChallenge && pa.claimedRole) {
       const copies = this.tracker.getRemainingCopies(state, bot.id, pa.claimedRole);
-      const impossible = copies < pa.claimedRoleCount;
-      if (impossible && difficulty !== "easy") {
+      // 1. Strict mathematical impossibility (0 copies, or <2 for Loot)
+      if (copies < pa.claimedRoleCount && difficulty !== "easy") {
         return this.wrap(
           bot,
           difficulty,
           { type: "challenge", playerId: bot.id },
-          `Challenge ${pa.claimedRole}`,
-          `Mathematically impossible: only ${copies} unseen ${pa.claimedRole}(s), need ${pa.claimedRoleCount}!`,
+          `Chunauti ${pa.claimedRole}`,
+          `Impossible claim: only ${copies} unseen ${pa.claimedRole}(s), need ${pa.claimedRoleCount}!`,
           0.99,
           roleBeliefs,
         );
       }
 
-      // Pair claim (Loot 2 Mantris) is almost always a bluff in a 20/21-card deck!
+      // 2. Pair claim (Loot 2 Mantris)
       if (pa.claimedRoleCount === 2 && difficulty !== "easy") {
         const pPair = this.tracker.estimateHoldsPair(state, bot.id, pa.actorId, pa.claimedRole);
-        const challengeChance = difficulty === "expert" ? (1 - pPair) * 0.78 : (1 - pPair) * 0.55;
-        if (rng() < challengeChance) {
+        const mult = isGM(difficulty) ? 0.92 : difficulty === "expert" ? 0.78 : 0.5;
+        if (rng() < (1 - pPair) * mult) {
           return this.wrap(
             bot,
             difficulty,
             { type: "challenge", playerId: bot.id },
-            `Challenge 2 ${pa.claimedRole}s`,
-            `Pair odds only ${Math.round(pPair * 100)}% — calling the bluff!`,
-            0.85,
+            `Chunauti 2× ${pa.claimedRole}`,
+            `Only ${Math.round(pPair * 100)}% chance actor holds a pair!`,
+            0.88,
             roleBeliefs,
           );
         }
       }
 
-      // Singular Vetal claim (1 copy only) is high-reward to challenge when unseen
+      // 3. Singular Vetal (high EV challenge when unseen)
       if (pa.claimedRole === "Vetal" && difficulty !== "easy") {
         const pVetal = this.tracker.estimateHoldsRole(state, bot.id, pa.actorId, "Vetal");
-        const thresh = difficulty === "expert" ? 0.58 : 0.35;
-        if (rng() < clamp((1 - pVetal) * thresh, 0.05, 0.65)) {
+        const thresh = isGM(difficulty) ? 0.72 : difficulty === "expert" ? 0.56 : 0.34;
+        if (rng() < clamp((1 - pVetal) * thresh, 0.05, 0.78)) {
           return this.wrap(
             bot,
             difficulty,
             { type: "challenge", playerId: bot.id },
-            "Challenge Vetal",
-            `Only 1 Vetal in the deck (est. ${Math.round(pVetal * 100)}%) — challenging.`,
-            0.78,
+            "Chunauti Vetal",
+            `Only 1 Vetal in deck (est. ${Math.round(pVetal * 100)}%) — challenging!`,
+            0.82,
             roleBeliefs,
           );
         }
       }
     }
 
-    // 2. Truthful blocks
+    // 4. Truthful blocks (or last-life Yuvaraj bluff)
     if (legal.canBlockWithRoles.length > 0) {
       if (legal.blockRequiresPair) {
         const pairRole = legal.canBlockWithRoles.find((r) => countRole(liveRoles, r) >= 2);
@@ -474,9 +545,9 @@ export class BotBrainManager {
             bot,
             difficulty,
             { type: "block", playerId: bot.id, role: pairRole },
-            `Block (2 ${pairRole}s)`,
-            `Blocking Loot truthfully with my pair of ${pairRole}s!`,
-            0.94,
+            `Block 2× ${pairRole}`,
+            `Truthfully blocking Loot with my pair of ${pairRole}s.`,
+            0.95,
             roleBeliefs,
           );
         }
@@ -487,13 +558,13 @@ export class BotBrainManager {
             bot,
             difficulty,
             { type: "block", playerId: bot.id, role: ownedBlock },
-            `Block (${ownedBlock})`,
-            `Blocking ${ACTION_DEFS[pa.type].label} truthfully with ${ownedBlock}.`,
-            0.92,
+            `Block ${ownedBlock}`,
+            `Truthfully blocking ${ACTION_DEFS[pa.type].label} with ${ownedBlock}.`,
+            0.93,
             roleBeliefs,
           );
         }
-        // Last-life desperate Yuvaraj bluff against Vadh
+        // Last-life survival bluff vs Vadh
         if (
           pa.type === "vadh" &&
           pa.targetId === bot.id &&
@@ -506,28 +577,35 @@ export class BotBrainManager {
             difficulty,
             { type: "block", playerId: bot.id, role: "Yuvaraj" },
             "Bluff Yuvaraj",
-            "Facing lethal Vadh on last life — bluffing Yuvaraj to survive.",
-            0.6,
+            "Facing lethal Vadh on last life — bluffing Yuvaraj is free EV!",
+            0.65,
             roleBeliefs,
           );
         }
       }
     }
 
-    // 3. Occasional speculative challenge
-    if (legal.canChallenge && pa.claimedRole) {
+    // 5. Adaptive challenge vs observed bluffers (GM & Expert)
+    if (legal.canChallenge && pa.claimedRole && difficulty !== "easy") {
       const pHolds = pa.claimedRoleCount === 2
         ? this.tracker.estimateHoldsPair(state, bot.id, pa.actorId, pa.claimedRole)
         : this.tracker.estimateHoldsRole(state, bot.id, pa.actorId, pa.claimedRole);
-      const baseRate = difficulty === "easy" ? 0.08 : difficulty === "intermediate" ? 0.14 : 0.2;
-      if (pHolds < 0.28 && rng() < baseRate) {
+      const bluffRate = this.tracker.getOpponentBluffRate(pa.actorId);
+      const trigger = isGM(difficulty)
+        ? clamp((bluffRate - pHolds * 0.6) * 0.9, 0.08, 0.42)
+        : difficulty === "expert"
+        ? (pHolds < 0.25 ? 0.2 : 0.08)
+        : (pHolds < 0.2 ? 0.12 : 0.04);
+      // Avoid throwing away last life on speculative Tax challenges
+      const lifeGuard = bot.liveCardCount === 1 && pa.type === "tax" && pHolds > 0.15;
+      if (!lifeGuard && rng() < trigger) {
         return this.wrap(
           bot,
           difficulty,
           { type: "challenge", playerId: bot.id },
-          `Challenge ${pa.claimedRole}`,
-          `Low posterior (${Math.round(pHolds * 100)}%) — challenging claim.`,
-          0.62,
+          `Chunauti ${pa.claimedRole}`,
+          `Opponent bluff rate ${Math.round(bluffRate * 100)}% vs ${Math.round(pHolds * 100)}% hold odds.`,
+          0.7,
           roleBeliefs,
         );
       }
@@ -552,27 +630,16 @@ export class BotBrainManager {
           bot,
           difficulty,
           { type: "block", playerId: bot.id, role: pairRole },
-          `Escape (2 ${pairRole}s)`,
+          `Escape 2× ${pairRole}`,
           `Escaping Table Loot truthfully with pair of ${pairRole}s.`,
           0.95,
           roleBeliefs,
         );
       }
-      // Rare pair-bluff only for 1 coin if Expert
-      if (difficulty === "expert" && rng() < 0.05) {
-        const bluffRole = legal.canBlockWithRoles.find(
-          (r) => this.tracker.getRemainingCopies(state, bot.id, r) >= 2,
-        );
-        if (bluffRole) {
-          return this.wrap(
-            bot,
-            difficulty,
-            { type: "block", playerId: bot.id, role: bluffRole },
-            `Escape (Bluff 2 ${bluffRole}s)`,
-            `Bluffing pair of ${bluffRole}s to escape Table Loot.`,
-            0.38,
-            roleBeliefs,
-          );
+      if (isGM(difficulty) && rng() < 0.04) {
+        const r = legal.canBlockWithRoles.find((x) => this.tracker.getRemainingCopies(state, bot.id, x) >= 2);
+        if (r) {
+          return this.wrap(bot, difficulty, { type: "block", playerId: bot.id, role: r }, `Escape Bluff 2× ${r}`, "Calculated pair bluff.", 0.4, roleBeliefs);
         }
       }
     }
@@ -588,7 +655,7 @@ export class BotBrainManager {
   ): BotDecision | null {
     const pa = state.pendingAction;
     if (!pa || !pa.blockerId || !pa.blockRole || !state.legalMoves.canChallenge) {
-      return this.wrap(bot, difficulty, { type: "pass", playerId: bot.id }, "Accept Block", "Passing on block challenge.", 0.65, roleBeliefs);
+      return this.wrap(bot, difficulty, { type: "pass", playerId: bot.id }, "Accept", "Allowing block.", 0.65, roleBeliefs);
     }
 
     const copies = this.tracker.getRemainingCopies(state, bot.id, pa.blockRole);
@@ -597,8 +664,8 @@ export class BotBrainManager {
         bot,
         difficulty,
         { type: "challenge", playerId: bot.id },
-        `Challenge Block (${pa.blockRoleCount === 2 ? `2 ${pa.blockRole}s` : pa.blockRole})`,
-        `Impossible block: only ${copies} unseen ${pa.blockRole}(s)!`,
+        "Chunauti Block",
+        `Mathematically impossible block: only ${copies} unseen ${pa.blockRole}(s)!`,
         0.99,
         roleBeliefs,
       );
@@ -607,20 +674,22 @@ export class BotBrainManager {
     const pHolds = pa.blockRoleCount === 2
       ? this.tracker.estimateHoldsPair(state, bot.id, pa.blockerId, pa.blockRole)
       : this.tracker.estimateHoldsRole(state, bot.id, pa.blockerId, pa.blockRole);
-    const agg = pa.blockRoleCount === 2 ? 0.62 : 0.16;
+    const agg = pa.blockRoleCount === 2
+      ? (isGM(difficulty) ? 0.8 : 0.6)
+      : (isGM(difficulty) ? 0.24 : difficulty === "expert" ? 0.16 : 0.08);
     if (difficulty !== "easy" && rng() < (1 - pHolds) * agg) {
       return this.wrap(
         bot,
         difficulty,
         { type: "challenge", playerId: bot.id },
-        "Challenge Block",
-        `Block probability only ${Math.round(pHolds * 100)}% — calling bluff!`,
-        0.74,
+        "Chunauti Block",
+        `Block hold probability only ${Math.round(pHolds * 100)}%!`,
+        0.78,
         roleBeliefs,
       );
     }
 
-    return this.wrap(bot, difficulty, { type: "pass", playerId: bot.id }, "Accept Block", "Allowing the block.", 0.66, roleBeliefs);
+    return this.wrap(bot, difficulty, { type: "pass", playerId: bot.id }, "Accept", "Accepting block.", 0.66, roleBeliefs);
   }
 
   private decideMaarKaatResponse(
@@ -634,38 +703,13 @@ export class BotBrainManager {
     const legal = state.legalMoves;
     const purged = state.pendingAction?.purgedRole;
     if (legal.canMaarKaatDiscard && purged) {
-      // Usually discard truthfully because getting caught bluffing costs TWO cards!
-      const bluffChance = difficulty === "easy" ? 0.25 : 0.08;
+      const bluffChance = difficulty === "easy" ? 0.3 : isGM(difficulty) ? 0.04 : 0.08;
       if (rng() < bluffChance) {
-        return this.wrap(
-          bot,
-          difficulty,
-          { type: "maarkaat_claim_absent", playerId: bot.id },
-          `Bluff Absent (${purged})`,
-          `Gambling that Vetal won't challenge my ${purged} absence claim.`,
-          0.35,
-          roleBeliefs,
-        );
+        return this.wrap(bot, difficulty, { type: "maarkaat_claim_absent", playerId: bot.id }, `Bluff Absent`, `Gambling on absence claim.`, 0.35, roleBeliefs);
       }
-      return this.wrap(
-        bot,
-        difficulty,
-        { type: "maarkaat_discard", playerId: bot.id },
-        `Discard ${purged}`,
-        `Discarding ${purged} safely to avoid double-loss penalty.`,
-        0.88,
-        roleBeliefs,
-      );
+      return this.wrap(bot, difficulty, { type: "maarkaat_discard", playerId: bot.id }, `Discard ${purged}`, `Safe discard avoids double loss.`, 0.9, roleBeliefs);
     }
-    return this.wrap(
-      bot,
-      difficulty,
-      { type: "maarkaat_claim_absent", playerId: bot.id },
-      `Claim No ${purged ?? "Role"}`,
-      `Truthfully do not hold ${purged ?? "the purged role"}.`,
-      0.95,
-      roleBeliefs,
-    );
+    return this.wrap(bot, difficulty, { type: "maarkaat_claim_absent", playerId: bot.id }, `No ${purged ?? "Role"}`, `Truthfully absent.`, 0.96, roleBeliefs);
   }
 
   private decideMaarKaatChallenge(
@@ -679,29 +723,12 @@ export class BotBrainManager {
     if (!pa?.purgedRole || !pa.maarkaatDefenderId) {
       return this.wrap(bot, difficulty, { type: "pass", playerId: bot.id }, "Accept", "Passing.", 0.7, roleBeliefs);
     }
-    // Don't risk instant elimination on 2nd miss unless odds are very high
     const pHolds = this.tracker.estimateHoldsRole(state, bot.id, pa.maarkaatDefenderId, pa.purgedRole);
-    const maxRisk = pa.maarkaatMisses >= 1 ? 0.72 : 0.36;
-    if (difficulty !== "easy" && pHolds > maxRisk && rng() < 0.65) {
-      return this.wrap(
-        bot,
-        difficulty,
-        { type: "challenge", playerId: bot.id },
-        `Challenge Absence (${pa.purgedRole})`,
-        `Estimating ${Math.round(pHolds * 100)}% chance defender actually holds ${pa.purgedRole}.`,
-        0.72,
-        roleBeliefs,
-      );
+    const minProb = pa.maarkaatMisses >= 1 ? 0.78 : (isGM(difficulty) ? 0.42 : 0.36);
+    if (difficulty !== "easy" && pHolds > minProb && rng() < 0.7) {
+      return this.wrap(bot, difficulty, { type: "challenge", playerId: bot.id }, `Chunauti Absence`, `Est. ${Math.round(pHolds * 100)}% defender holds ${pa.purgedRole}!`, 0.75, roleBeliefs);
     }
-    return this.wrap(
-      bot,
-      difficulty,
-      { type: "pass", playerId: bot.id },
-      "Accept Absence",
-      `Avoiding MaarKaat challenge-ladder penalty (est. ${Math.round(pHolds * 100)}%).`,
-      0.7,
-      roleBeliefs,
-    );
+    return this.wrap(bot, difficulty, { type: "pass", playerId: bot.id }, "Accept", "Respecting challenge ladder risk.", 0.72, roleBeliefs);
   }
 
   private decideBalidhaanEscape(
@@ -712,31 +739,12 @@ export class BotBrainManager {
     _rng: () => number,
   ): BotDecision | null {
     if (state.legalMoves.canBalidhaanEscape) {
-      // Escape when on last life (saves from elimination!) or rich in Intermediate/Expert
-      const shouldEscape = bot.liveCardCount === 1 || (difficulty !== "easy" && bot.coins >= 7);
-      if (shouldEscape) {
-        return this.wrap(
-          bot,
-          difficulty,
-          { type: "balidhaan_escape", playerId: bot.id },
-          "Escape Balidhaan (5c)",
-          bot.liveCardCount === 1
-            ? "Paying 5 coins to survive Balidhaan on my last Influence!"
-            : "Paying 5 coins to preserve both Influence cards.",
-          0.92,
-          roleBeliefs,
-        );
+      const escape = bot.liveCardCount === 1 || (isStrong(difficulty) && bot.coins >= 6);
+      if (escape) {
+        return this.wrap(bot, difficulty, { type: "balidhaan_escape", playerId: bot.id }, "Escape (5c)", "Paying 5 coins to preserve Influence.", 0.94, roleBeliefs);
       }
     }
-    return this.wrap(
-      bot,
-      difficulty,
-      { type: "pass", playerId: bot.id },
-      "Take Influence Loss",
-      "Keeping coins instead of paying 5 to escape Balidhaan.",
-      0.68,
-      roleBeliefs,
-    );
+    return this.wrap(bot, difficulty, { type: "pass", playerId: bot.id }, "Take Loss", "Saving coins.", 0.7, roleBeliefs);
   }
 
   private decideInfluenceLoss(
@@ -750,31 +758,13 @@ export class BotBrainManager {
     if (live.length === 0) return null;
     const req = state.pendingLoss?.requiredRole;
     if (req) {
-      const match = live.find((c) => c.role === req);
-      if (match) {
-        return this.wrap(
-          bot,
-          difficulty,
-          { type: "choose_influence_loss", playerId: bot.id, cardId: match.id },
-          `Exile ${match.role}`,
-          `Required to reveal ${req}.`,
-          1,
-          roleBeliefs,
-        );
-      }
+      const m = live.find((c) => c.role === req);
+      if (m) return this.wrap(bot, difficulty, { type: "choose_influence_loss", playerId: bot.id, cardId: m.id }, `Exile ${m.role}`, `Required purge.`, 1, roleBeliefs);
     }
     const chosen = difficulty === "easy"
       ? pickRandom(live, rng)
       : [...live].sort((a, b) => (ROLE_VALUE[a.role as Role] ?? 0) - (ROLE_VALUE[b.role as Role] ?? 0))[0];
-    return this.wrap(
-      bot,
-      difficulty,
-      { type: "choose_influence_loss", playerId: bot.id, cardId: chosen.id },
-      `Exile ${chosen.role ?? "Card"}`,
-      `Sacrificing lower-value Influence (${chosen.role}).`,
-      0.85,
-      roleBeliefs,
-    );
+    return this.wrap(bot, difficulty, { type: "choose_influence_loss", playerId: bot.id, cardId: chosen.id }, `Exile ${chosen.role ?? "Card"}`, `Keeping higher-value role.`, 0.88, roleBeliefs);
   }
 
   private decideExchange(
@@ -790,22 +780,15 @@ export class BotBrainManager {
     if (difficulty === "easy") {
       options.sort(() => rng() - 0.5);
     } else {
-      // Bonus for keeping a pair of Mantris (enables Loot!)
+      // GM values Mantri pairs (Loot!) and Tahsildar+Yuvaraj synergy
+      const mantriCount = options.filter((o) => o.role === "Mantri").length;
       options.sort((a, b) => {
-        const va = ROLE_VALUE[a.role] + (a.role === "Mantri" ? 0.35 : 0);
-        const vb = ROLE_VALUE[b.role] + (b.role === "Mantri" ? 0.35 : 0);
+        const va = ROLE_VALUE[a.role] + (isGM(difficulty) && a.role === "Mantri" && mantriCount >= 2 ? 0.9 : 0);
+        const vb = ROLE_VALUE[b.role] + (isGM(difficulty) && b.role === "Mantri" && mantriCount >= 2 ? 0.9 : 0);
         return vb - va;
       });
     }
     const kept = options.slice(0, ex.keepCount);
-    return this.wrap(
-      bot,
-      difficulty,
-      { type: "choose_exchange", playerId: bot.id, keepCardIds: kept.map((c) => c.id) },
-      `Keep ${kept.map((c) => c.role).join(", ")}`,
-      `Keeping strongest cards from Adal-Badal pool.`,
-      0.86,
-      roleBeliefs,
-    );
+    return this.wrap(bot, difficulty, { type: "choose_exchange", playerId: bot.id, keepCardIds: kept.map((c) => c.id) }, `Keep ${kept.map((c) => c.role).join("+")}`, "Keeping strongest court synergy.", 0.89, roleBeliefs);
   }
 }

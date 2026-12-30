@@ -1,9 +1,30 @@
 import { AccountStore } from "./accounts/accountStore.ts";
+import { DarbarDatabase } from "./db/database.ts";
 import {
   type ClientTransport,
   RoomManager,
 } from "./rooms/roomManager.ts";
-import type { ClientMessage, ServerMessage } from "./types.ts";
+import type { BotDifficulty, ClientMessage, ServerMessage } from "./types.ts";
+
+const SCHEDULE_ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+
+function generateScheduleCode(): string {
+  const bytes = new Uint8Array(6);
+  crypto.getRandomValues(bytes);
+  let code = "";
+  for (let i = 0; i < 6; i++) {
+    code += SCHEDULE_ALPHABET[bytes[i] % SCHEDULE_ALPHABET.length];
+  }
+  return code;
+}
+
+function escapeAttr(str: string): string {
+  return String(str)
+    .replaceAll("&", "&amp;")
+    .replaceAll('"', "&quot;")
+    .replaceAll("<", "&lt;")
+    .replaceAll(">", "&gt;");
+}
 
 const APP_VERSION = "1.0.0";
 const MAX_WS_PAYLOAD_BYTES = 64 * 1024;
@@ -306,8 +327,10 @@ async function serveStaticFile(
 export function createRequestHandler(
   roomManager: RoomManager,
   accountStore?: AccountStore,
+  db?: DarbarDatabase,
 ): (req: Request) => Response | Promise<Response> {
   const store = accountStore ?? new AccountStore({ filePath: null });
+  const facebookAppId = getEnvSafe("FACEBOOK_APP_ID", "");
 
   return async (req: Request): Promise<Response> => {
     const url = new URL(req.url);
@@ -318,13 +341,190 @@ export function createRequestHandler(
       return handleWebSocketUpgrade(req, roomManager);
     }
 
+    // Dynamic Open Graph tags on `/` so Facebook & Instagram DM links render rich previews
+    if (pathname === "/" && (req.method === "GET" || req.method === "HEAD")) {
+      const roomParam = url.searchParams.get("room");
+      const schedParam = url.searchParams.get("schedule");
+      if ((roomParam || schedParam) && req.method === "GET") {
+        try {
+          let ogTitle = "Darbar (दरबार) — Join the Royal Court";
+          let ogDesc = "Outbluff your friends in Darbar with paired Loot, Vetal's MaarKaat purge, and Balidhaan!";
+          let ogImage = `${url.origin}/assets/cards/card-back.jpg`;
+          if (roomParam) {
+            const clean = roomParam.trim().toUpperCase().slice(0, 10);
+            ogTitle = `Join Darbar Room ${clean}!`;
+            ogDesc = `You've been summoned to Darbar Room ${clean}. Take your seat and claim the crown: "Hoon main Samrat."`;
+          } else if (schedParam && db) {
+            const sc = db.getScheduledRoom(schedParam.trim().toUpperCase());
+            if (sc) {
+              const dt = new Date(sc.scheduledForMs).toUTCString();
+              ogTitle = `Darbar Game: ${sc.title}`;
+              ogDesc = `Hosted by ${sc.hostName} · ${sc.members.length}/${sc.maxPlayers} joined · Scheduled for ${dt}.`;
+              ogImage = `${url.origin}/assets/cards/vetal.jpg`;
+            }
+          }
+          const html = await Deno.readTextFile(new URL("index.html", PUBLIC_ROOT_URL));
+          const ogTags = [
+            `<meta property="og:type" content="website" />`,
+            `<meta property="og:title" content="${escapeAttr(ogTitle)}" />`,
+            `<meta property="og:description" content="${escapeAttr(ogDesc)}" />`,
+            `<meta property="og:image" content="${escapeAttr(ogImage)}" />`,
+            `<meta property="og:url" content="${escapeAttr(url.href)}" />`,
+            `<meta name="twitter:card" content="summary_large_image" />`,
+            `<meta name="twitter:title" content="${escapeAttr(ogTitle)}" />`,
+            `<meta name="twitter:description" content="${escapeAttr(ogDesc)}" />`,
+            `<meta name="twitter:image" content="${escapeAttr(ogImage)}" />`,
+          ].join("\n    ");
+          return new Response(html.replace("</head>", `    ${ogTags}\n  </head>`), {
+            status: 200,
+            headers: {
+              "content-type": "text/html; charset=utf-8",
+              "cache-control": "no-cache",
+            },
+          });
+        } catch {
+          // Fall through to static serve
+        }
+      }
+    }
+
+    // REST API: public config (social app ID + DB mode)
+    if (pathname === "/api/config" && req.method === "GET") {
+      return jsonResponse({
+        ok: true,
+        facebookAppId: facebookAppId || null,
+        dbEngine: db ? "sqlite-wal" : "memory",
+        instagramShareSupported: true,
+        version: APP_VERSION,
+      });
+    }
+
     // REST API: health check
     if (pathname === "/api/health" && req.method === "GET") {
       return jsonResponse({
         ok: true,
         rooms: roomManager.getActiveRoomCount(),
         version: APP_VERSION,
+        db: db ? db.getHealth() : null,
       });
+    }
+
+    // REST API: database health
+    if (pathname === "/api/db/health" && req.method === "GET") {
+      return jsonResponse(db ? { ok: true, ...db.getHealth() } : { ok: false, engine: "none" }, db ? 200 : 503);
+    }
+
+    // REST API: Scheduled Game Rooms
+    if (pathname === "/api/schedules" && req.method === "GET") {
+      if (!db) return jsonResponse({ serverTimeMs: Date.now(), schedules: [] });
+      // Auto-open any due scheduled rooms on fetch as well
+      const list = db.listScheduledRooms();
+      const now = Date.now();
+      for (const s of list) {
+        if (s.status === "scheduled" && now >= s.scheduledForMs) {
+          const code = roomManager.ensureRoomForSchedule(s);
+          s.status = "open";
+          s.roomCode = code;
+        }
+      }
+      return jsonResponse({ serverTimeMs: now, schedules: list });
+    }
+
+    if (pathname === "/api/schedules" && req.method === "POST") {
+      if (!db) return jsonResponse({ error: "Database not configured." }, 503);
+      const parsed = await readJsonBody(req);
+      if (!parsed.ok) return jsonResponse({ error: parsed.error }, parsed.status);
+
+      const token = extractBearerToken(req);
+      const account = token ? store.getAccountByToken(token) : null;
+      const title = String(parsed.data.title ?? "Royal Darbar").trim().slice(0, 48) || "Royal Darbar";
+      const hostName = account
+        ? account.displayName
+        : String(parsed.data.hostName ?? "Samrat").trim().slice(0, 24) || "Samrat";
+      const hostKey = account ? `acct:${account.id}` : `guest:${String(parsed.data.clientKey ?? hostName).slice(0, 40)}`;
+      const scheduledForMs = Number(parsed.data.scheduledForMs);
+      if (!Number.isFinite(scheduledForMs) || scheduledForMs < Date.now() - 60_000) {
+        return jsonResponse({ error: "Please choose a future date and time." }, 400);
+      }
+      const maxPlayers = Math.max(2, Math.min(6, Math.floor(Number(parsed.data.maxPlayers ?? 4))));
+      const rawDiff = String(parsed.data.botDifficulty ?? "intermediate");
+      const botDifficulty: BotDifficulty =
+        rawDiff === "easy" || rawDiff === "expert" || rawDiff === "grandmaster"
+          ? rawDiff
+          : "intermediate";
+      const rawTimer = Number(parsed.data.responseTimerSec ?? 15);
+      const responseTimerSec = rawTimer === 0 || rawTimer === 10 || rawTimer === 25 ? rawTimer : 15;
+
+      const created = db.createScheduledRoom({
+        code: generateScheduleCode(),
+        roomCode: null,
+        title,
+        hostName,
+        hostKey,
+        hostAccountId: account?.id ?? null,
+        scheduledForMs: Math.floor(scheduledForMs),
+        maxPlayers,
+        fillWithBots: parsed.data.fillWithBots !== false,
+        botDifficulty,
+        responseTimerSec,
+        ranked: Boolean(parsed.data.ranked),
+        status: "scheduled",
+        createdAt: Date.now(),
+      });
+      return jsonResponse({ schedule: created, serverTimeMs: Date.now() }, 201);
+    }
+
+    if (pathname.startsWith("/api/schedules/")) {
+      if (!db) return jsonResponse({ error: "Database not configured." }, 503);
+      const rest = pathname.slice("/api/schedules/".length).split("/");
+      const schedCode = decodeURIComponent(rest[0] || "").trim().toUpperCase();
+      const action = rest[1] || "";
+
+      if (req.method === "GET" && !action) {
+        const s = db.getScheduledRoom(schedCode);
+        if (!s) return jsonResponse({ error: "Scheduled room not found." }, 404);
+        if (s.status === "scheduled" && Date.now() >= s.scheduledForMs) {
+          s.roomCode = roomManager.ensureRoomForSchedule(s);
+          s.status = "open";
+        }
+        return jsonResponse({ schedule: s, serverTimeMs: Date.now() });
+      }
+
+      if (req.method === "POST" && action === "rsvp") {
+        const parsed = await readJsonBody(req);
+        if (!parsed.ok) return jsonResponse({ error: parsed.error }, parsed.status);
+        const token = extractBearerToken(req);
+        const account = token ? store.getAccountByToken(token) : null;
+        const name = account
+          ? account.displayName
+          : String(parsed.data.name ?? "Noble").trim().slice(0, 24) || "Noble";
+        const memberKey = account ? `acct:${account.id}` : `guest:${String(parsed.data.clientKey ?? name).slice(0, 40)}`;
+        const mode = String(parsed.data.action ?? "join");
+
+        if (mode === "leave") {
+          db.removeScheduledMember(schedCode, memberKey);
+        } else {
+          const r = db.addScheduledMember(schedCode, memberKey, name, account?.id ?? null);
+          if (!r.ok) return jsonResponse({ error: r.error }, 400);
+        }
+        const updated = db.getScheduledRoom(schedCode);
+        return jsonResponse({ schedule: updated, serverTimeMs: Date.now() });
+      }
+
+      if (req.method === "POST" && action === "launch") {
+        const sched = db.getScheduledRoom(schedCode);
+        if (!sched) return jsonResponse({ error: "Scheduled room not found." }, 404);
+        if (sched.status === "cancelled") return jsonResponse({ error: "Scheduled room cancelled." }, 400);
+        const roomCode = roomManager.ensureRoomForSchedule(sched);
+        const updated = db.getScheduledRoom(schedCode);
+        return jsonResponse({ roomCode, schedule: updated });
+      }
+
+      if (req.method === "DELETE" && !action) {
+        const updated = db.updateScheduledRoomStatus(schedCode, "cancelled");
+        if (!updated) return jsonResponse({ error: "Scheduled room not found." }, 404);
+        return jsonResponse({ ok: true, schedule: updated });
+      }
     }
 
     // REST API: room code lookup
@@ -492,9 +692,25 @@ if (import.meta.main) {
     : 8080;
   const host = getEnvSafe("HOST", "0.0.0.0");
 
-  const accountStore = new AccountStore();
-  const roomManager = new RoomManager({ accountStore });
-  const handler = createRequestHandler(roomManager, accountStore);
+  const db = new DarbarDatabase();
+  const accountStore = new AccountStore({ db });
+  const roomManager = new RoomManager({ accountStore, db });
+  const handler = createRequestHandler(roomManager, accountStore, db);
+
+  // Auto-open scheduled game rooms when their countdown hits zero
+  const scheduleTicker = setInterval(() => {
+    try {
+      const now = Date.now();
+      for (const s of db.listScheduledRooms()) {
+        if (s.status === "scheduled" && now >= s.scheduledForMs) {
+          const roomCode = roomManager.ensureRoomForSchedule(s);
+          console.log(`[schedule] Opened ${s.code} ("${s.title}") -> Room ${roomCode}`);
+        }
+      }
+    } catch (err) {
+      console.warn("[schedule] ticker error:", err);
+    }
+  }, 5_000);
 
   const server = Deno.serve(
     {
@@ -524,7 +740,9 @@ if (import.meta.main) {
   try {
     Deno.addSignalListener("SIGINT", () => {
       console.log("\n[server] Shutting down Darbar...");
+      clearInterval(scheduleTicker);
       roomManager.destroy();
+      db.close();
       void server.shutdown();
     });
   } catch {

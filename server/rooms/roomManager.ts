@@ -1,5 +1,6 @@
 import type { AccountStore } from "../accounts/accountStore.ts";
 import { BotBrainManager, type BotDecision } from "../ai/botEngine.ts";
+import { INITIAL_ELO, type DarbarDatabase, type DbScheduledRoom } from "../db/database.ts";
 import {
   BOT_NAMES,
   DEFAULT_HUMAN_NAMES,
@@ -45,11 +46,7 @@ export interface ClientTransport {
 export interface RoomManagerOptions {
   rng?: RngFn;
   accountStore?: AccountStore;
-  /**
-   * Grace period in milliseconds before cleaning up a room with zero connected
-   * clients. Set to 0 to disable automatic empty-room timers (useful in tests).
-   * Default: 10 minutes.
-   */
+  db?: DarbarDatabase;
   emptyRoomTtlMs?: number;
 }
 
@@ -126,7 +123,27 @@ const VALID_DIFFICULTIES: readonly BotDifficulty[] = [
   "easy",
   "intermediate",
   "expert",
+  "grandmaster",
 ];
+
+interface QueueEntry {
+  clientId: string;
+  playerName: string;
+  accountId: string | null;
+  accountUsername: string | null;
+  avatarId: number;
+  rating: number;
+  desiredSize: 2 | 4;
+  allowBotFill: boolean;
+  joinedAt: number;
+}
+
+function difficultyForRating(rating: number): BotDifficulty {
+  if (rating >= 1550) return "grandmaster";
+  if (rating >= 1320) return "expert";
+  if (rating >= 1080) return "intermediate";
+  return "easy";
+}
 
 const VALID_TWO_PLAYER_VARIANTS: readonly TwoPlayerVariant[] = [
   "standard",
@@ -272,15 +289,19 @@ function shuffleCopy<T>(items: readonly T[], rng: RngFn): T[] {
 export class RoomManager {
   private readonly rng: RngFn;
   private readonly accountStore: AccountStore | null;
+  private readonly db: DarbarDatabase | null;
   private readonly emptyRoomTtlMs: number;
   private readonly connections: Map<string, ConnectionRecord> = new Map();
   private readonly clients: Map<string, ClientRecord> = new Map();
   private readonly rooms: Map<string, RoomRecord> = new Map();
+  private readonly queue: Map<string, QueueEntry> = new Map();
+  private queueTicker: ReturnType<typeof setInterval> | null = null;
   private destroyed = false;
 
   constructor(options: RoomManagerOptions = {}) {
     this.rng = options.rng ?? Math.random;
     this.accountStore = options.accountStore ?? null;
+    this.db = options.db ?? null;
     this.emptyRoomTtlMs = options.emptyRoomTtlMs ?? DEFAULT_EMPTY_ROOM_TTL_MS;
   }
 
@@ -322,6 +343,7 @@ export class RoomManager {
       return;
     }
     client.connectionId = null;
+    this.queue.delete(client.clientId);
 
     if (!client.roomCode) {
       this.clients.delete(client.clientId);
@@ -429,6 +451,15 @@ export class RoomManager {
       case "spectator_control":
         this.handleSpectatorControl(conn, msg);
         return;
+      case "join_queue":
+        this.handleJoinQueue(conn, msg);
+        return;
+      case "leave_queue":
+        this.handleLeaveQueue(conn);
+        return;
+      case "queue_fill_bots":
+        this.handleQueueFillBots(conn);
+        return;
       default: {
         const _exhaustive: never = msg;
         this.sendToConnection(connectionId, {
@@ -508,12 +539,326 @@ export class RoomManager {
   /** Stops all timers and clears all rooms & connections (zero leaked handles). */
   destroy(): void {
     this.destroyed = true;
+    if (this.queueTicker !== null) {
+      clearInterval(this.queueTicker);
+      this.queueTicker = null;
+    }
+    this.queue.clear();
     for (const room of this.rooms.values()) {
       this.clearAllRoomTimers(room);
     }
     this.rooms.clear();
     this.connections.clear();
     this.clients.clear();
+  }
+
+  // -------------------------------------------------------------------------
+  // Skill-based Online Matchmaking Queue
+  // -------------------------------------------------------------------------
+
+  private ensureQueueTicker(): void {
+    if (this.queueTicker !== null || this.destroyed) return;
+    this.queueTicker = setInterval(() => {
+      if (this.destroyed || this.queue.size === 0) {
+        if (this.queueTicker !== null) {
+          clearInterval(this.queueTicker);
+          this.queueTicker = null;
+        }
+        return;
+      }
+      this.processMatchmakingQueue();
+      this.broadcastQueueStatuses();
+    }, 1000);
+  }
+
+  private getWindowForWait(waitedSec: number): number {
+    return Math.min(1000, 150 + Math.floor(waitedSec / 5) * 75);
+  }
+
+  private handleJoinQueue(
+    conn: ConnectionRecord,
+    msg: Extract<ClientMessage, { type: "join_queue" }>,
+  ): void {
+    const client = this.clients.get(conn.clientId);
+    if (!client) return;
+    if (client.roomCode) {
+      this.leaveCurrentRoom(client);
+    }
+    const profile = this.getClientProfile(client);
+    const desiredSize: 2 | 4 = msg.desiredSize === 2 ? 2 : 4;
+    const rating = profile?.rating ?? INITIAL_ELO;
+    const playerName = profile
+      ? profile.displayName
+      : sanitizeName(msg.playerName, client.name || "Samrat");
+    client.name = playerName;
+
+    this.queue.set(client.clientId, {
+      clientId: client.clientId,
+      playerName,
+      accountId: profile?.id ?? null,
+      accountUsername: profile?.username ?? null,
+      avatarId: profile?.avatarId ?? Math.floor(this.rng() * 6),
+      rating,
+      desiredSize,
+      allowBotFill: Boolean(msg.allowBotFill),
+      joinedAt: Date.now(),
+    });
+
+    this.ensureQueueTicker();
+    this.processMatchmakingQueue();
+    this.broadcastQueueStatuses();
+  }
+
+  private handleLeaveQueue(conn: ConnectionRecord): void {
+    const client = this.clients.get(conn.clientId);
+    if (!client) return;
+    this.queue.delete(client.clientId);
+    this.sendToClient(client.clientId, {
+      type: "queue_status",
+      status: {
+        inQueue: false,
+        desiredSize: 4,
+        rating: this.getClientProfile(client)?.rating ?? INITIAL_ELO,
+        windowRange: 150,
+        waitingCount: this.queue.size,
+        waitedSec: 0,
+        allowBotFill: false,
+      },
+    });
+    this.broadcastQueueStatuses();
+  }
+
+  private handleQueueFillBots(conn: ConnectionRecord): void {
+    const entry = this.queue.get(conn.clientId);
+    if (!entry) return;
+    const sameSize = Array.from(this.queue.values()).filter(
+      (e) => e.desiredSize === entry.desiredSize,
+    );
+    const group = sameSize.slice(0, entry.desiredSize);
+    this.launchRankedMatch(group, entry.desiredSize);
+  }
+
+  private processMatchmakingQueue(): void {
+    const now = Date.now();
+    for (const size of [2, 4] as const) {
+      const candidates = Array.from(this.queue.values())
+        .filter((e) => e.desiredSize === size)
+        .sort((a, b) => a.rating - b.rating);
+
+      // Try pairing players within expanding ELO windows
+      const used = new Set<string>();
+      for (let i = 0; i <= candidates.length - size; i++) {
+        if (used.has(candidates[i].clientId)) continue;
+        const group = candidates.slice(i, i + size);
+        if (group.some((e) => used.has(e.clientId))) continue;
+        const spread = group[group.length - 1].rating - group[0].rating;
+        const maxAllowed = Math.max(
+          ...group.map((e) => this.getWindowForWait((now - e.joinedAt) / 1000)),
+        );
+        if (spread <= maxAllowed) {
+          for (const g of group) used.add(g.clientId);
+          this.launchRankedMatch(group, size);
+        }
+      }
+
+      // Optional auto bot-fill after 15 seconds if opted in
+      for (const entry of candidates) {
+        if (used.has(entry.clientId) || !this.queue.has(entry.clientId)) continue;
+        if (entry.allowBotFill && (now - entry.joinedAt) >= 15_000) {
+          const group = Array.from(this.queue.values())
+            .filter((e) => e.desiredSize === size && !used.has(e.clientId))
+            .slice(0, size);
+          if (group.length > 0) {
+            for (const g of group) used.add(g.clientId);
+            this.launchRankedMatch(group, size);
+          }
+        }
+      }
+    }
+  }
+
+  private launchRankedMatch(group: QueueEntry[], size: 2 | 4): void {
+    if (group.length === 0) return;
+    const avgRating = group.reduce((s, e) => s + e.rating, 0) / group.length;
+    const botDiff = difficultyForRating(avgRating);
+    const seats: SeatConfig[] = [];
+
+    group.forEach((entry, i) => {
+      this.queue.delete(entry.clientId);
+      seats.push({
+        seatIndex: i,
+        kind: "human",
+        name: entry.playerName,
+        botDifficulty: botDiff,
+        avatarId: i % 6,
+        occupiedByClientId: entry.clientId,
+        connected: this.isClientConnected(entry.clientId),
+        isHost: i === 0,
+        accountId: entry.accountId,
+        accountUsername: entry.accountUsername,
+      });
+    });
+
+    for (let b = seats.length; b < size; b++) {
+      seats.push({
+        seatIndex: b,
+        kind: "bot",
+        name: pickUnusedBotName(seats, b),
+        botDifficulty: botDiff,
+        avatarId: b % 6,
+        occupiedByClientId: null,
+        connected: true,
+      });
+    }
+
+    const roomCode = this.generateUniqueRoomCode();
+    const room: RoomRecord = {
+      roomCode,
+      hostClientId: group[0].clientId,
+      config: {
+        playMode: "online",
+        seats,
+        twoPlayerVariant: "standard",
+        responseTimerSec: 15,
+        showCardTracker: true,
+        botSpeedMs: 1100,
+        ranked: true,
+      },
+      inGame: false,
+      game: null,
+      recordedMatchId: null,
+      botBrain: null,
+      memberClientIds: new Set(group.map((g) => g.clientId)),
+      spectatorPaused: false,
+      spectatorRevealAll: false,
+      passAndPlayFocusPlayerId: null,
+      chat: [],
+      botTelemetry: [],
+      activeWindowKey: null,
+      botTimers: new Map(),
+      plannedBotDecisions: new Map(),
+      phaseTimer: null,
+      phaseTimerDeadlineMs: null,
+      pausedRemainingDeadlineMs: null,
+      emptyCleanupTimer: null,
+    };
+    this.rooms.set(roomCode, room);
+
+    for (const g of group) {
+      const client = this.clients.get(g.clientId);
+      if (client) client.roomCode = roomCode;
+      this.sendToClient(g.clientId, {
+        type: "queue_matched",
+        roomCode,
+        ranked: true,
+      });
+    }
+
+    this.broadcastRoomUpdate(room);
+    this.startMatchInternal(room);
+  }
+
+  private broadcastQueueStatuses(): void {
+    const now = Date.now();
+    for (const entry of this.queue.values()) {
+      const waitedSec = Math.max(0, Math.floor((now - entry.joinedAt) / 1000));
+      const sameCount = Array.from(this.queue.values()).filter(
+        (e) => e.desiredSize === entry.desiredSize,
+      ).length;
+      this.sendToClient(entry.clientId, {
+        type: "queue_status",
+        status: {
+          inQueue: true,
+          desiredSize: entry.desiredSize,
+          rating: entry.rating,
+          windowRange: this.getWindowForWait(waitedSec),
+          waitingCount: sameCount,
+          waitedSec,
+          allowBotFill: entry.allowBotFill,
+        },
+      });
+    }
+  }
+
+  /** Creates or returns the live online room backing a scheduled game room. */
+  ensureRoomForSchedule(sched: DbScheduledRoom): string {
+    if (sched.roomCode && this.rooms.has(sched.roomCode)) {
+      return sched.roomCode;
+    }
+    const roomCode = this.generateUniqueRoomCode();
+    const seats: SeatConfig[] = [];
+    for (let i = 0; i < sched.maxPlayers; i++) {
+      const mem = sched.members[i];
+      if (mem) {
+        seats.push({
+          seatIndex: i,
+          kind: "human",
+          name: mem.name,
+          botDifficulty: sched.botDifficulty,
+          avatarId: i % 6,
+          occupiedByClientId: null,
+          connected: false,
+          isHost: i === 0,
+          accountId: mem.accountId,
+        });
+      } else if (sched.fillWithBots) {
+        seats.push({
+          seatIndex: i,
+          kind: "bot",
+          name: pickUnusedBotName(seats, i),
+          botDifficulty: sched.botDifficulty,
+          avatarId: i % 6,
+          occupiedByClientId: null,
+          connected: true,
+        });
+      } else {
+        seats.push({
+          seatIndex: i,
+          kind: "human",
+          name: DEFAULT_HUMAN_NAMES[i] ?? `Player ${i + 1}`,
+          botDifficulty: sched.botDifficulty,
+          avatarId: i % 6,
+          occupiedByClientId: null,
+          connected: false,
+        });
+      }
+    }
+
+    const room: RoomRecord = {
+      roomCode,
+      hostClientId: `schedule:${sched.code}`,
+      config: {
+        playMode: "online",
+        seats,
+        twoPlayerVariant: "standard",
+        responseTimerSec: sched.responseTimerSec,
+        showCardTracker: true,
+        botSpeedMs: 1150,
+        ranked: sched.ranked,
+      },
+      inGame: false,
+      game: null,
+      recordedMatchId: null,
+      botBrain: null,
+      memberClientIds: new Set(),
+      spectatorPaused: false,
+      spectatorRevealAll: false,
+      passAndPlayFocusPlayerId: null,
+      chat: [],
+      botTelemetry: [],
+      activeWindowKey: null,
+      botTimers: new Map(),
+      plannedBotDecisions: new Map(),
+      phaseTimer: null,
+      phaseTimerDeadlineMs: null,
+      pausedRemainingDeadlineMs: null,
+      emptyCleanupTimer: null,
+    };
+    this.rooms.set(roomCode, room);
+    if (this.db) {
+      this.db.updateScheduledRoomStatus(sched.code, "open", roomCode);
+    }
+    return roomCode;
   }
 
   // -------------------------------------------------------------------------
@@ -912,6 +1257,9 @@ export class RoomManager {
           (s) => s.kind === "human" && s.occupiedByClientId === null,
         );
       if (openSeat) {
+        if (room.hostClientId.startsWith("schedule:")) {
+          room.hostClientId = client.clientId;
+        }
         openSeat.occupiedByClientId = client.clientId;
         openSeat.connected = true;
         openSeat.isHost = room.hostClientId === client.clientId;

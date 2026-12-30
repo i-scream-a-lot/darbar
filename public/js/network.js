@@ -565,6 +565,26 @@ export class NetworkClient {
     if (typeof patch.revealAll === "boolean") msg.revealAll = patch.revealAll;
     this.send(msg);
   }
+
+  /** Enters the skill-based ranked online matchmaking queue. */
+  joinQueue({ desiredSize = 4, playerName, allowBotFill = true }) {
+    this.send({
+      type: "join_queue",
+      desiredSize: desiredSize === 2 ? 2 : 4,
+      playerName,
+      allowBotFill: Boolean(allowBotFill),
+    });
+  }
+
+  /** Leaves the ranked matchmaking queue. */
+  leaveQueue() {
+    this.send({ type: "leave_queue" });
+  }
+
+  /** Immediately launches queued match filling empty seats with ELO-matched bots. */
+  queueFillBots() {
+    this.send({ type: "queue_fill_bots" });
+  }
 }
 
 export default NetworkClient;

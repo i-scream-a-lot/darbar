@@ -1,4 +1,5 @@
 import { ALL_ROLES } from "../constants.ts";
+import { type DarbarDatabase, getRatingTier, INITIAL_ELO } from "../db/database.ts";
 import type {
   AccountLifetimeStats,
   AchievementStatus,
@@ -28,6 +29,7 @@ const DIFFICULTY_ORDER: readonly BotDifficulty[] = [
   "easy",
   "intermediate",
   "expert",
+  "grandmaster",
 ] as const;
 
 export interface AuthResult {
@@ -478,6 +480,7 @@ function createEmptyRawStats(): RawAccountStats {
       easy: { played: 0, won: 0 },
       intermediate: { played: 0, won: 0 },
       expert: { played: 0, won: 0 },
+      grandmaster: { played: 0, won: 0 },
     },
   };
 }
@@ -535,6 +538,7 @@ function normalizeRawStats(raw: unknown): RawAccountStats {
     base.vsDifficulty.easy = normalizeModeRecord(vd.easy);
     base.vsDifficulty.intermediate = normalizeModeRecord(vd.intermediate);
     base.vsDifficulty.expert = normalizeModeRecord(vd.expert);
+    base.vsDifficulty.grandmaster = normalizeModeRecord(vd.grandmaster);
   }
 
   return base;
@@ -617,6 +621,7 @@ function computeLifetimeStats(raw: RawAccountStats): AccountLifetimeStats {
       easy: { ...raw.vsDifficulty.easy },
       intermediate: { ...raw.vsDifficulty.intermediate },
       expert: { ...raw.vsDifficulty.expert },
+      grandmaster: { ...raw.vsDifficulty.grandmaster },
     },
   };
 }
@@ -683,7 +688,9 @@ function computeMatchXpBreakdown(params: {
   }
 
   if (params.won) {
-    if (params.botDifficulties.includes("expert")) {
+    if (params.botDifficulties.includes("grandmaster")) {
+      breakdown.push({ label: "Defeated Grandmaster Court", amount: 55 });
+    } else if (params.botDifficulties.includes("expert")) {
       breakdown.push({ label: "Defeated Expert Court", amount: 35 });
     } else if (params.botDifficulties.includes("intermediate")) {
       breakdown.push({ label: "Defeated Intermediate Court", amount: 15 });
@@ -709,7 +716,12 @@ function getOpponentBotDifficulties(
       (s) => s.seatIndex === other.seatIndex,
     )?.botDifficulty;
     const diff = other.botDifficulty ?? seatDifficulty;
-    if (diff === "easy" || diff === "intermediate" || diff === "expert") {
+    if (
+      diff === "easy" ||
+      diff === "intermediate" ||
+      diff === "expert" ||
+      diff === "grandmaster"
+    ) {
       found.add(diff);
     }
   }
@@ -738,7 +750,15 @@ export class AccountStore {
   private readonly recordedMatchIds = new Set<string>();
   private recordedMatchOrder: string[] = [];
 
-  constructor(options?: { filePath?: string | null }) {
+  private readonly db: DarbarDatabase | null;
+
+  constructor(options?: { filePath?: string | null; db?: DarbarDatabase | null }) {
+    this.db = options?.db ?? null;
+    if (this.db) {
+      this.filePath = null;
+      this.load();
+      return;
+    }
     if (options && "filePath" in options) {
       this.filePath = options.filePath ?? null;
     } else {
@@ -751,11 +771,11 @@ export class AccountStore {
   }
 
   /**
-   * Loads persisted accounts, active sessions, and recorded match IDs from disk.
-   * Safe to invoke on boot when the file does not yet exist.
+   * Loads persisted accounts, active sessions, and recorded match IDs from SQLite or JSON disk.
+   * Safe to invoke on boot when the store is empty.
    */
   load(): void {
-    if (this.filePath === null) return;
+    if (!this.db && this.filePath === null) return;
 
     this.accounts.clear();
     this.usernameToId.clear();
@@ -763,14 +783,19 @@ export class AccountStore {
     this.recordedMatchIds.clear();
     this.recordedMatchOrder = [];
 
-    let rawText: string;
-    try {
-      rawText = Deno.readTextFileSync(this.filePath);
-    } catch (err) {
-      if (err instanceof Deno.errors.NotFound) {
-        return;
+    let rawText: string | null = null;
+    if (this.db) {
+      rawText = this.db.loadAccountStoreSnapshot();
+      if (!rawText) return;
+    } else {
+      try {
+        rawText = Deno.readTextFileSync(this.filePath!);
+      } catch (err) {
+        if (err instanceof Deno.errors.NotFound) {
+          return;
+        }
+        throw err;
       }
-      throw err;
     }
 
     if (!rawText.trim()) return;
@@ -898,7 +923,7 @@ export class AccountStore {
   }
 
   private persist(): void {
-    if (this.filePath === null) return;
+    if (!this.db && this.filePath === null) return;
 
     const now = Date.now();
     const activeSessions: StoredSession[] = [];
@@ -917,13 +942,18 @@ export class AccountStore {
       recordedMatchIds: this.recordedMatchOrder,
     };
 
-    const parentDir = getParentDir(this.filePath);
+    if (this.db) {
+      this.db.saveAccountStoreSnapshot(JSON.stringify(payload));
+      return;
+    }
+
+    const parentDir = getParentDir(this.filePath!);
     Deno.mkdirSync(parentDir, { recursive: true });
 
     const tmpPath = `${this.filePath}.${crypto.randomUUID()}.tmp`;
     try {
       Deno.writeTextFileSync(tmpPath, JSON.stringify(payload, null, 2));
-      Deno.renameSync(tmpPath, this.filePath);
+      Deno.renameSync(tmpPath, this.filePath!);
     } catch (err) {
       try {
         Deno.removeSync(tmpPath);
@@ -974,6 +1004,10 @@ export class AccountStore {
       0,
     );
 
+    const ratingSnap = this.db
+      ? this.db.getRating(account.id)
+      : { rating: INITIAL_ELO, peakRating: INITIAL_ELO, rankedPlayed: 0, rankedWon: 0 };
+
     return {
       id: account.id,
       username: account.username,
@@ -984,6 +1018,11 @@ export class AccountStore {
       xp: account.xp,
       level: levelInfo.level,
       rankTitle: levelInfo.rankTitle,
+      rating: ratingSnap.rating,
+      peakRating: ratingSnap.peakRating,
+      ratingTier: getRatingTier(ratingSnap.rating, ratingSnap.rankedPlayed),
+      rankedPlayed: ratingSnap.rankedPlayed,
+      rankedWon: ratingSnap.rankedWon,
       currentLevelXp: levelInfo.currentLevelXp,
       nextLevelXp: levelInfo.nextLevelXp,
       levelProgressPct: levelInfo.levelProgressPct,
@@ -1238,6 +1277,8 @@ export class AccountStore {
     );
 
     profiles.sort((a, b) =>
+      ((b.rankedPlayed ?? 0) > 0 ? 1 : 0) - ((a.rankedPlayed ?? 0) > 0 ? 1 : 0) ||
+      (b.rating ?? INITIAL_ELO) - (a.rating ?? INITIAL_ELO) ||
       b.xp - a.xp ||
       b.stats.winRatePct - a.stats.winRatePct ||
       b.stats.gamesWon - a.stats.gamesWon ||
@@ -1252,6 +1293,11 @@ export class AccountStore {
       avatarId: p.avatarId,
       level: p.level,
       rankTitle: p.rankTitle,
+      rating: p.rating ?? INITIAL_ELO,
+      peakRating: p.peakRating ?? INITIAL_ELO,
+      ratingTier: p.ratingTier ?? "Unranked",
+      rankedPlayed: p.rankedPlayed ?? 0,
+      rankedWon: p.rankedWon ?? 0,
       xp: p.xp,
       gamesPlayed: p.stats.gamesPlayed,
       gamesWon: p.stats.gamesWon,
@@ -1315,6 +1361,21 @@ export class AccountStore {
     const now = Date.now();
     const playerCount = state.players.length;
     const playMode = state.config.playMode;
+    const isRanked = Boolean(state.config.ranked || playMode === "online");
+    const eloDeltas = this.db && isRanked
+      ? this.db.applyMatchEloUpdates(
+        state.matchId,
+        state.players.map((p) => ({
+          accountId: p.kind === "human"
+            ? (p.accountId ?? state.config.seats.find((s) => s.seatIndex === p.seatIndex)?.accountId ?? null)
+            : null,
+          won: state.winnerId === p.id,
+          isBot: p.kind === "bot",
+          botDifficulty: p.botDifficulty,
+        })),
+        now,
+      )
+      : new Map<string, { before: number; after: number; delta: number }>();
     const deltas: MatchProgressDelta[] = [];
 
     for (const [accountId, player] of linkedByAccount.entries()) {
@@ -1415,6 +1476,7 @@ export class AccountStore {
       account.xp += xpEarned;
       account.lastPlayedAt = now;
 
+      const elo = eloDeltas.get(accountId);
       // 3. Prepend match history entry (cap at 20)
       const historyEntry: MatchHistoryEntry = {
         matchId: state.matchId,
@@ -1435,6 +1497,10 @@ export class AccountStore {
         eliminationsScored,
         coinsEarned,
         xpEarned,
+        ranked: isRanked,
+        ...(elo
+          ? { ratingBefore: elo.before, ratingAfter: elo.after, ratingDelta: elo.delta }
+          : {}),
         opponents: state.players
           .filter((other) => other.id !== player.id)
           .map((other) => other.name),
@@ -1488,9 +1554,45 @@ export class AccountStore {
         previousLevel,
         newLevel: profile.level,
         leveledUp: profile.level > previousLevel,
+        ...(elo
+          ? { ratingBefore: elo.before, ratingAfter: elo.after, ratingDelta: elo.delta }
+          : {}),
         rankTitle: profile.rankTitle,
         newlyUnlockedAchievements,
         profile,
+      });
+    }
+
+    if (this.db) {
+      this.db.recordMatch({
+        id: state.matchId,
+        playMode,
+        ranked: isRanked,
+        playerCount,
+        winnerId: state.winnerId,
+        turns: state.turnNumber,
+        winReason: state.winReason,
+        createdAt: now,
+        participants: state.players.map((p) => {
+          const aid = p.kind === "human"
+            ? (p.accountId ?? state.config.seats.find((s) => s.seatIndex === p.seatIndex)?.accountId ?? null)
+            : null;
+          const elo = aid ? eloDeltas.get(aid) : undefined;
+          const delta = aid ? deltas.find((d) => d.accountId === aid) : undefined;
+          return {
+            accountId: aid,
+            playerName: p.name,
+            isBot: p.kind === "bot",
+            botDifficulty: p.botDifficulty ?? null,
+            won: state.winnerId === p.id,
+            liveCards: p.cards.filter((c) => !c.revealed).length,
+            ratingBefore: elo?.before ?? null,
+            ratingAfter: elo?.after ?? null,
+            ratingDelta: elo?.delta ?? null,
+            xpEarned: delta?.xpEarned ?? 0,
+            statsJson: JSON.stringify(p.stats),
+          };
+        }),
       });
     }
 

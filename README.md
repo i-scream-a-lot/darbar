@@ -45,3 +45,12 @@ Server binds to `http://localhost:8080` by default (configurable via `PORT` and 
 - `server/accounts/accountStore.ts` — Persistent accounts & stats (`DARBAR_ACCOUNTS_PATH`)
 - `server/tests/` — Engine, AI, room, and account tests
 - `scripts/analyze_mechanics.ts` — Headless Monte Carlo simulation & mechanics indicator analyzer
+- `server/db/database.ts` — Embedded SQLite database (`node:sqlite`, WAL mode) persisting accounts, ELO ratings, rating history, matches ledger, and scheduled rooms
+
+## Multiplayer Platform Features
+
+- **SQL Database (`node:sqlite`, WAL mode):** Persists accounts, sessions, ELO ratings, rating history, match records, and scheduled rooms at `DARBAR_DB_PATH` (default `data/darbar.sqlite`). Health endpoint: `GET /api/db/health`. *(Note: Render Free tier uses an ephemeral disk, so attach a Render Disk on Starter+ and set `DARBAR_DB_PATH=/var/data/darbar.sqlite` for persistence across deploys/restarts.)*
+- **4 Bot Calibers:** `easy` (*Courtier*, ~900 ELO), `intermediate` (*Diwan*, ~1200 ELO), `expert` (*Vizier*, ~1500 ELO), and `grandmaster` (*Chanakya*, ~1800 ELO with 1v1 Hathya-race solver and adaptive bluff calibration).
+- **Skill-Based Random Online Matchmaking & ELO Leaderboard:** Queue for 2P or 4P ranked games (`±150` ELO window expanding `+75` every 5s, optional skill-matched bot backfill after 15s). Full multiplayer ELO updates (`K=32` human-only, `K=16` bot-filled) power the sortable leaderboard and player dossier.
+- **Scheduled Game Rooms:** Create future rooms (`POST /api/schedules`), RSVP seats (`POST /api/schedules/:code/rsvp`), view live `HH:MM:SS` countdowns, auto-open on timer expiry, and share deep links (`/?schedule=CODE`).
+- **Instagram & Facebook Invites:** Dynamic Open Graph / Twitter Card preview tags on `/?room=` and `/?schedule=`, one-click **Facebook Share Dialog**, optional **Messenger Send Dialog** (`FACEBOOK_APP_ID`), **Instagram DM** formatted copy + inbox launcher, native Web Share API, and a downloadable **1080×1920 Story Card PNG** generator. *(Direct automated Instagram DM sending and friend-list import require Meta App Review / Business API credentials and are not used client-side.)*

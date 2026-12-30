@@ -11,6 +11,9 @@ services:
         value: "10000"
       - key: HOST
         value: "0.0.0.0"
-      # Optional: mount a Render Disk at /var/data and uncomment to persist accounts:
-      # - key: DARBAR_ACCOUNTS_PATH
-      #   value: "/var/data/accounts.json"
+      # Optional: enable Facebook Messenger Send Dialog alongside Share Dialog:
+      # - key: FACEBOOK_APP_ID
+      #   value: "YOUR_META_APP_ID"
+      # Optional: mount a Render Disk (Starter plan+) so SQLite survives deploys:
+      # - key: DARBAR_DB_PATH
+      #   value: "/var/data/darbar.sqlite"

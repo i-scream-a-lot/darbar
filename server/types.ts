@@ -19,7 +19,7 @@ export type ActionType =
   | "maarkaat"
   | "balidhaan";
 
-export type BotDifficulty = "easy" | "intermediate" | "expert";
+export type BotDifficulty = "easy" | "intermediate" | "expert" | "grandmaster";
 
 export type PlayMode = "solo" | "online" | "pass_and_play" | "spectator";
 
@@ -71,6 +71,7 @@ export interface MatchConfig {
   responseTimerSec: number; // 0 = no timer; otherwise 10 | 15 | 25
   showCardTracker: boolean;
   botSpeedMs: number;
+  ranked?: boolean;
 }
 
 export interface PlayerMatchStats {
@@ -396,6 +397,10 @@ export interface MatchHistoryEntry {
   eliminationsScored: number;
   coinsEarned: number;
   xpEarned: number;
+  ranked?: boolean;
+  ratingBefore?: number;
+  ratingAfter?: number;
+  ratingDelta?: number;
   opponents: string[];
   botDifficulties: BotDifficulty[];
 }
@@ -443,6 +448,11 @@ export interface PlayerProfile {
   xp: number;
   level: number;
   rankTitle: string;
+  rating?: number;
+  peakRating?: number;
+  ratingTier?: string;
+  rankedPlayed?: number;
+  rankedWon?: number;
   currentLevelXp: number;
   nextLevelXp: number;
   levelProgressPct: number;
@@ -460,6 +470,11 @@ export interface LeaderboardEntry {
   avatarId: number;
   level: number;
   rankTitle: string;
+  rating?: number;
+  peakRating?: number;
+  ratingTier?: string;
+  rankedPlayed?: number;
+  rankedWon?: number;
   xp: number;
   gamesPlayed: number;
   gamesWon: number;
@@ -485,9 +500,22 @@ export interface MatchProgressDelta {
   previousLevel: number;
   newLevel: number;
   leveledUp: boolean;
+  ratingBefore?: number;
+  ratingAfter?: number;
+  ratingDelta?: number;
   rankTitle: string;
   newlyUnlockedAchievements: AchievementStatus[];
   profile: PlayerProfile;
+}
+
+export interface QueueStatus {
+  inQueue: boolean;
+  desiredSize: 2 | 4;
+  rating: number;
+  windowRange: number;
+  waitingCount: number;
+  waitedSec: number;
+  allowBotFill: boolean;
 }
 
 export type ClientMessage =
@@ -506,7 +534,10 @@ export type ClientMessage =
   | { type: "game_command"; command: GameCommand }
   | { type: "pass_and_play_focus"; playerId: string }
   | { type: "send_chat"; text: string; isEmote?: boolean }
-  | { type: "spectator_control"; paused?: boolean; speedMs?: number; revealAll?: boolean };
+  | { type: "spectator_control"; paused?: boolean; speedMs?: number; revealAll?: boolean }
+  | { type: "join_queue"; desiredSize: 2 | 4; playerName?: string; allowBotFill?: boolean }
+  | { type: "leave_queue" }
+  | { type: "queue_fill_bots" };
 
 export type ServerMessage =
   | { type: "welcome"; clientId: string; account?: PlayerProfile | null }
@@ -516,4 +547,6 @@ export type ServerMessage =
   | { type: "account_progress"; matchId: string; deltas: MatchProgressDelta[] }
   | { type: "chat_message"; message: ChatMessage }
   | { type: "bot_telemetry"; telemetry: BotThoughtTelemetry }
+  | { type: "queue_status"; status: QueueStatus }
+  | { type: "queue_matched"; roomCode: string; ranked: boolean }
   | { type: "error"; message: string; code?: string };
