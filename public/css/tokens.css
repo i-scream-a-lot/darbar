@@ -182,18 +182,24 @@ body {
 
 .palace-elephant-wrap {
   position: absolute;
-  bottom: -14px;
-  width: clamp(148px, 21vw, 290px);
+  bottom: clamp(180px, 28vh, 255px);
+  width: clamp(150px, 18.5vw, 248px);
   pointer-events: none;
+  transition: bottom 0.6s ease, width 0.6s ease, opacity 0.6s ease, filter 0.6s ease;
 }
 
 .palace-elephant-wrap--left {
-  left: clamp(-32px, -0.8vw, 0px);
+  left: clamp(8px, 4vw, 74px);
 }
 
 .palace-elephant-wrap--right {
-  right: clamp(-32px, -0.8vw, 0px);
+  right: clamp(8px, 4vw, 74px);
   transform: scaleX(-1);
+}
+
+body.in-game .palace-elephant-wrap {
+  bottom: -14px;
+  width: clamp(148px, 20vw, 270px);
 }
 
 .palace-elephant {
