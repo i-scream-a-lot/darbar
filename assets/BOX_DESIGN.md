@@ -34,7 +34,7 @@ Designed as a **magnetic clamshell rigid book box** inspired by heirloom Indian 
   - **Bay 1:** Sleeved-fit deck well (`68 × 94 × 24 mm` Poker) for `21 + 3` Role Cards + Companion QR Card.
   - **Bay 2:** `6×` House Reference Mats + `16 pp` Rulebook (either landscape `176 × 96 mm` inside Bay 2, or full `120 × 170 mm` resting flat across the top recessed lip above Bays 1–3).
   - **Bay 3:** Crimson velvet *potli* holding `75`-value Mohur coins alongside the circular **Escrow Ring**.
-  - **Bay 4:** Six recessed circular House Crest token wells (`Ruby`–`Coral`) + sculpted **Samrat Lotus-Crown** well.
+  - **Bay 4:** Padded **velvet ring-roll cushion strip** holding all **6 adjustable House Signet Rings** (`Ruby`–`Coral`) upright + 1 wider ruby-cabochon **Samrat Lotus-Crown Ring** slot (turning the unboxing into a real Indian heirloom jewelry box).
 
 ---
 
