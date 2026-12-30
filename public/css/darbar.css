@@ -522,26 +522,33 @@
   pointer-events: auto;
 }
 
-/* Non-spectator seating cleanly spaced inside arena — zero clipping AND zero overlap with center hub */
-.seats-ring[data-count="1"] .seat-pod:nth-child(1) { left: 50%; top: 4%; }
+.seats-ring[data-count="1"] .seat-pod:nth-child(1) { left: 50%; top: 10%; }
+.seats-ring[data-count="1"] .seat-pod:nth-child(1) .seat-pod__bubble { top: auto; bottom: -10px; transform: translate(-50%, 100%); }
 
-.seats-ring[data-count="2"] .seat-pod:nth-child(1) { left: 22%; top: 8%; }
-.seats-ring[data-count="2"] .seat-pod:nth-child(2) { left: 78%; top: 8%; }
+.seats-ring[data-count="2"] .seat-pod:nth-child(1) { left: 22%; top: 12%; }
+.seats-ring[data-count="2"] .seat-pod:nth-child(2) { left: 78%; top: 12%; }
+.seats-ring[data-count="2"] .seat-pod .seat-pod__bubble { top: auto; bottom: -10px; transform: translate(-50%, 100%); }
 
-.seats-ring[data-count="3"] .seat-pod:nth-child(1) { left: 10%; top: 52%; }
-.seats-ring[data-count="3"] .seat-pod:nth-child(2) { left: 50%; top: 2%; }
-.seats-ring[data-count="3"] .seat-pod:nth-child(3) { left: 90%; top: 52%; }
+.seats-ring[data-count="3"] .seat-pod:nth-child(1) { left: 9%; top: 54%; }
+.seats-ring[data-count="3"] .seat-pod:nth-child(2) { left: 50%; top: 10%; }
+.seats-ring[data-count="3"] .seat-pod:nth-child(2) .seat-pod__bubble { top: auto; bottom: -10px; transform: translate(-50%, 100%); }
+.seats-ring[data-count="3"] .seat-pod:nth-child(3) { left: 91%; top: 54%; }
 
-.seats-ring[data-count="4"] .seat-pod:nth-child(1) { left: 10%; top: 62%; }
-.seats-ring[data-count="4"] .seat-pod:nth-child(2) { left: 25%; top: 5%; }
-.seats-ring[data-count="4"] .seat-pod:nth-child(3) { left: 75%; top: 5%; }
-.seats-ring[data-count="4"] .seat-pod:nth-child(4) { left: 90%; top: 62%; }
+.seats-ring[data-count="4"] .seat-pod:nth-child(1) { left: 9%; top: 64%; }
+.seats-ring[data-count="4"] .seat-pod:nth-child(2) { left: 25%; top: 10%; }
+.seats-ring[data-count="4"] .seat-pod:nth-child(3) { left: 75%; top: 10%; }
+.seats-ring[data-count="4"] .seat-pod:nth-child(2) .seat-pod__bubble,
+.seats-ring[data-count="4"] .seat-pod:nth-child(3) .seat-pod__bubble { top: auto; bottom: -10px; transform: translate(-50%, 100%); }
+.seats-ring[data-count="4"] .seat-pod:nth-child(4) { left: 91%; top: 64%; }
 
-.seats-ring[data-count="5"] .seat-pod:nth-child(1) { left: 10%; top: 66%; }
-.seats-ring[data-count="5"] .seat-pod:nth-child(2) { left: 20%; top: 10%; }
-.seats-ring[data-count="5"] .seat-pod:nth-child(3) { left: 50%; top: 1%; }
-.seats-ring[data-count="5"] .seat-pod:nth-child(4) { left: 80%; top: 10%; }
-.seats-ring[data-count="5"] .seat-pod:nth-child(5) { left: 90%; top: 66%; }
+.seats-ring[data-count="5"] .seat-pod:nth-child(1) { left: 9%; top: 68%; }
+.seats-ring[data-count="5"] .seat-pod:nth-child(2) { left: 20%; top: 13%; }
+.seats-ring[data-count="5"] .seat-pod:nth-child(3) { left: 50%; top: 9%; }
+.seats-ring[data-count="5"] .seat-pod:nth-child(4) { left: 80%; top: 13%; }
+.seats-ring[data-count="5"] .seat-pod:nth-child(2) .seat-pod__bubble,
+.seats-ring[data-count="5"] .seat-pod:nth-child(3) .seat-pod__bubble,
+.seats-ring[data-count="5"] .seat-pod:nth-child(4) .seat-pod__bubble { top: auto; bottom: -10px; transform: translate(-50%, 100%); }
+.seats-ring[data-count="5"] .seat-pod:nth-child(5) { left: 91%; top: 68%; }
 
 /* Full-ellipse Spectator Ring */
 .seats-ring.is-spectator[data-count="2"] .seat-pod:nth-child(1) { left: 50%; top: 13%; }
@@ -571,8 +578,8 @@
 
 .seat-pod {
   --p-color: var(--gold-bright);
-  width: 158px;
-  padding: 8px 9px;
+  width: 170px;
+  padding: 7px 8px;
   border-radius: 15px;
   border: 2px solid color-mix(in srgb, var(--p-color) 72%, rgba(255, 255, 255, 0.12));
   background:
@@ -600,13 +607,13 @@
 .seat-pod__crest-dot {
   display: inline-grid;
   place-items: center;
-  width: 22px;
-  height: 22px;
+  width: 18px;
+  height: 18px;
   border-radius: 50%;
   background: color-mix(in srgb, var(--p-color) 28%, #0d0914);
   border: 1.5px solid var(--p-color);
   color: var(--p-color);
-  font-size: 11px;
+  font-size: 9.5px;
   flex-shrink: 0;
   box-shadow: 0 0 10px color-mix(in srgb, var(--p-color) 48%, transparent);
 }
@@ -677,7 +684,7 @@
 
 .seat-pod__name {
   font-family: var(--font-serif);
-  font-size: 12.5px;
+  font-size: 11.5px;
   color: var(--gold-pale);
   white-space: nowrap;
   overflow: hidden;
