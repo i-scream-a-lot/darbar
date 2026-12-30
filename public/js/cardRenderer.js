@@ -1,5 +1,5 @@
 /**
- * DARBAR (दरबार) — Role/Action Catalog, Jharokha Arch Card Renderer & Crests
+ * DARBAR (दरबार) — Role/Action Catalog, Player House Colors, Jharokha Card Renderer & Mohur SVG
  */
 
 export const CARD_BACK_URL = "/assets/cards/card-back.jpg";
@@ -21,6 +21,23 @@ export const ALL_ROLES = Object.freeze([
   "Vetal",
 ]);
 
+/** 6 Distinct Jewel-Tone Royal House Colors for instant player identification */
+export const PLAYER_COLORS = Object.freeze([
+  { name: "Ruby", hex: "#f43f5e", soft: "rgba(244, 63, 94, 0.22)", crest: "❖" },
+  { name: "Peacock", hex: "#22d3ee", soft: "rgba(34, 211, 238, 0.22)", crest: "✦" },
+  { name: "Saffron", hex: "#fbbf24", soft: "rgba(251, 191, 36, 0.22)", crest: "❂" },
+  { name: "Amethyst", hex: "#c084fc", soft: "rgba(192, 132, 252, 0.22)", crest: "◈" },
+  { name: "Jade", hex: "#34d399", soft: "rgba(52, 211, 153, 0.22)", crest: "⚜" },
+  { name: "Coral", hex: "#fb923c", soft: "rgba(251, 146, 60, 0.22)", crest: "❋" },
+]);
+
+export function getPlayerColor(seatIndexOrAvatar = 0) {
+  const idx = ((Math.floor(Number(seatIndexOrAvatar) || 0) % PLAYER_COLORS.length) + PLAYER_COLORS.length) % PLAYER_COLORS.length;
+  return PLAYER_COLORS[idx];
+}
+
+export const HOUSE_CRESTS = PLAYER_COLORS.map((c) => c.crest);
+
 const ROLE_EMBLEM_SVG = {
   Yuvaraj: `<path d="M12 3L16 9L21 7.5L18.5 16H5.5L3 7.5L8 9L12 3Z" fill="currentColor" fill-opacity="0.26" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="M5 19H19" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><circle cx="12" cy="12.5" r="1.4" fill="currentColor"/>`,
   Senapati: `<path d="M5 19C9 15 14 9 19 4C18 10 14 15 8 19H5Z" fill="currentColor" fill-opacity="0.24" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/><path d="M5 19L3.5 20.5M9.5 14.5L13.5 18.5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>`,
@@ -34,6 +51,37 @@ const ROLE_EMBLEM_SVG = {
 export function getRoleEmblemSvg(role, size = 16) {
   const inner = ROLE_EMBLEM_SVG[role] || ROLE_EMBLEM_SVG.Unknown;
   return `<svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" aria-hidden="true">${inner}</svg>`;
+}
+
+/** Crisp inline Mughal gold mohur coin SVG */
+export function getCoinSvg(size = 14) {
+  return `<svg class="mohur-icon" width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+    <circle cx="12" cy="12" r="10.2" fill="url(#mohurGrad)" stroke="#fef3c7" stroke-width="1.4"/>
+    <circle cx="12" cy="12" r="7.2" fill="none" stroke="#92400e" stroke-width="1" stroke-dasharray="2 1.5"/>
+    <path d="M12 7.2L15 12L12 16.8L9 12L12 7.2Z" fill="#fef9c3" fill-opacity="0.92"/>
+    <defs>
+      <radialGradient id="mohurGrad" cx="35%" cy="30%" r="75%">
+        <stop offset="0%" stop-color="#fef08a"/>
+        <stop offset="55%" stop-color="#f59e0b"/>
+        <stop offset="100%" stop-color="#9a3412"/>
+      </radialGradient>
+    </defs>
+  </svg>`;
+}
+
+/** Ornate subtle woven mandala SVG for the heart of the oval carpet */
+export function getCarpetMandalaSvg() {
+  return `<svg class="carpet-mandala" viewBox="0 0 400 400" fill="none" aria-hidden="true">
+    <circle cx="200" cy="200" r="184" stroke="rgba(245,185,66,0.14)" stroke-width="1.2" stroke-dasharray="6 6"/>
+    <circle cx="200" cy="200" r="146" stroke="rgba(245,185,66,0.18)" stroke-width="1"/>
+    <circle cx="200" cy="200" r="98" stroke="rgba(254,243,199,0.14)" stroke-width="1"/>
+    <g stroke="rgba(245,185,66,0.16)" stroke-width="1">
+      <polygon points="200,26 245,155 374,200 245,245 200,374 155,245 26,200 155,155"/>
+      <polygon points="200,26 245,155 374,200 245,245 200,374 155,245 26,200 155,155" transform="rotate(45 200 200)"/>
+      <polygon points="200,66 294,106 334,200 294,294 200,334 106,294 66,200 106,106"/>
+    </g>
+    <circle cx="200" cy="200" r="24" stroke="rgba(245,185,66,0.22)" stroke-width="1.2"/>
+  </svg>`;
 }
 
 export const ROLE_CATALOG = Object.freeze({
@@ -124,36 +172,18 @@ export const ROLE_CATALOG = Object.freeze({
 });
 
 export const ACTION_CATALOG = Object.freeze({
-  kamaai: { label: "Kamaai", sub: "+1 Coin · Safe", accent: "#d99b26", cost: 0 },
-  qarz: { label: "Qarz", sub: "+2 Coins · Tahsildar blocks", accent: "#f59e0b", cost: 0 },
-  tax: { label: "Tax", sub: "+3 Coins · Tahsildar", accent: "#f59e0b", role: "Tahsildar", cost: 0 },
-  chori: { label: "Chori", sub: "Steal 2 · 1 Mantri", accent: "#3b82f6", role: "Mantri", cost: 0 },
-  loot_single: { label: "Loot (1)", sub: "Steal 3 · 2 Mantris", accent: "#60a5fa", role: "Mantri", count: 2, cost: 0 },
-  loot_table: { label: "Loot (All)", sub: "1 Each · 2 Mantris", accent: "#38bdf8", role: "Mantri", count: 2, cost: 0 },
-  adal_badal: { label: "Adal-Badal", sub: "Swap 2 · Jasoos", accent: "#10b981", role: "Jasoos", cost: 0 },
-  vadh: { label: "Vadh", sub: "Pay 3 · Senapati", accent: "#ef4444", role: "Senapati", cost: 3 },
-  maarkaat: { label: "MaarKaat", sub: "Pay 5 · Purge · Vetal", accent: "#94a3b8", role: "Vetal", cost: 5 },
-  hathya: { label: "Hathya", sub: "Pay 8 · Eliminate", accent: "#f43f5e", cost: 8 },
-  balidhaan: { label: "Balidhaan", sub: "Pay 10 · Sacrifice · Vetal", accent: "#cbd5e1", role: "Vetal", cost: 10 },
+  kamaai: { label: "Kamaai", sub: "+1 Coin · Safe", accent: "#d99b26", cost: 0, delta: "+1", hint: "Unblockable" },
+  qarz: { label: "Qarz", sub: "+2 Coins · Aid", accent: "#f59e0b", cost: 0, delta: "+2", hint: "Block: Tahsildar" },
+  tax: { label: "Tax", sub: "+3 Coins · Tahsildar", accent: "#f59e0b", role: "Tahsildar", cost: 0, delta: "+3", hint: "Chunauti only" },
+  chori: { label: "Chori", sub: "Steal 2 · 1 Mantri", accent: "#3b82f6", role: "Mantri", cost: 0, delta: "2⇄", hint: "Block: Mantri / Jasoos" },
+  loot_single: { label: "Loot (1)", sub: "Steal 3 · 2 Mantris", accent: "#60a5fa", role: "Mantri", count: 2, cost: 0, delta: "3⇄", hint: "Block: Any 2× pair" },
+  loot_table: { label: "Loot (All)", sub: "1 Each · 2 Mantris", accent: "#38bdf8", role: "Mantri", count: 2, cost: 0, delta: "1×All", hint: "Escape: Any 2× pair" },
+  adal_badal: { label: "Adal-Badal", sub: "Swap 2 · Jasoos", accent: "#10b981", role: "Jasoos", cost: 0, delta: "Swap 2", hint: "Chunauti only" },
+  vadh: { label: "Vadh", sub: "Pay 3 · Senapati", accent: "#ef4444", role: "Senapati", cost: 3, delta: "−3c · Kill", hint: "Block: Yuvaraj" },
+  maarkaat: { label: "MaarKaat", sub: "Pay 5 · Purge · Vetal", accent: "#94a3b8", role: "Vetal", cost: 5, delta: "−5c · Purge", hint: "No refund on bluff" },
+  hathya: { label: "Hathya", sub: "Pay 8 · Eliminate", accent: "#f43f5e", cost: 8, delta: "−8c · Kill", hint: "Unblockable" },
+  balidhaan: { label: "Balidhaan", sub: "Pay 10 · Sacrifice", accent: "#cbd5e1", role: "Vetal", cost: 10, delta: "−10c · All−1", hint: "Escape: 5c" },
 });
-
-export const HOUSE_CRESTS = ["❖", "✦", "◈", "⚜", "❂", "❋"];
-
-/** Crisp inline Mughal gold mohur coin SVG (replaces OS-dependent emoji) */
-export function getCoinSvg(size = 14) {
-  return `<svg class="mohur-icon" width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-    <circle cx="12" cy="12" r="10.2" fill="url(#mohurGrad)" stroke="#fef3c7" stroke-width="1.4"/>
-    <circle cx="12" cy="12" r="7.2" fill="none" stroke="#92400e" stroke-width="1" stroke-dasharray="2 1.5"/>
-    <path d="M12 7.2L15 12L12 16.8L9 12L12 7.2Z" fill="#fef9c3" fill-opacity="0.92"/>
-    <defs>
-      <radialGradient id="mohurGrad" cx="35%" cy="30%" r="75%">
-        <stop offset="0%" stop-color="#fef08a"/>
-        <stop offset="55%" stop-color="#f59e0b"/>
-        <stop offset="100%" stop-color="#9a3412"/>
-      </radialGradient>
-    </defs>
-  </svg>`;
-}
 
 export function createCardElement({
   role = null,
@@ -200,7 +230,6 @@ export function createCardElement({
     </div>
   `;
 
-  // 3D Zari-Foil Tilt Physics
   el.addEventListener("pointermove", (ev) => {
     const r = el.getBoundingClientRect();
     const px = (ev.clientX - r.left) / Math.max(1, r.width);

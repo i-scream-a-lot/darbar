@@ -2,7 +2,7 @@
  * DARBAR (दरबार) — Royal Court Lobby & Room Configurator
  */
 
-import { ALL_ROLES, HOUSE_CRESTS, createCardElement } from "./cardRenderer.js";
+import { ALL_ROLES, getPlayerColor, createCardElement } from "./cardRenderer.js";
 import { escapeHtml } from "./animations.js";
 import { openRulesModal } from "./rulesGuide.js";
 
@@ -303,20 +303,22 @@ export class LobbyView {
 
     const seatsEl = left.querySelector("#room-seats");
     for (const s of room.config.seats) {
+      const pColor = getPlayerColor(s.seatIndex);
       const row = document.createElement("div");
       row.className = "seat-row";
+      row.style.borderColor = `color-mix(in srgb, ${pColor.hex} 48%, transparent)`;
       const open = s.kind === "human" && !s.occupiedByClientId && room.config.playMode === "online";
       row.innerHTML = `
         <div class="seat-row__left">
-          <span style="font-size:18px;color:var(--gold-bright);">${HOUSE_CRESTS[s.avatarId % 6]}</span>
+          <span class="seat-pod__crest-dot" style="--p-color:${pColor.hex};">${pColor.crest}</span>
           <div>
-            <div style="font-weight:700;font-size:13.5px;">${escapeHtml(s.name)}</div>
+            <div style="font-weight:700;font-size:13.5px;color:${pColor.hex};">${escapeHtml(s.name)}</div>
             <div class="muted" style="font-size:11px;">
-              ${s.kind === "bot" ? `Bot · ${escapeHtml(s.botDifficulty)}` : s.occupiedByClientId ? (s.connected ? "Connected" : "Reconnecting…") : "Open Seat"}
+              ${escapeHtml(pColor.name)} · ${s.kind === "bot" ? `Bot · ${escapeHtml(s.botDifficulty)}` : s.occupiedByClientId ? (s.connected ? "Connected" : "Reconnecting…") : "Open Seat"}
             </div>
           </div>
         </div>
-        ${open ? `<button class="btn btn--sm" data-claim="${s.seatIndex}">Take Seat</button>` : `<span class="badge">${s.kind === "bot" ? "AI" : s.isHost ? "Host" : "Human"}</span>`}
+        ${open ? `<button class="btn btn--sm" data-claim="${s.seatIndex}">Take Seat</button>` : `<span class="badge" style="border-color:${pColor.hex};color:${pColor.hex};">${s.kind === "bot" ? "AI" : s.isHost ? "Host" : "Human"}</span>`}
       `;
       const claimBtn = row.querySelector("[data-claim]");
       if (claimBtn) {

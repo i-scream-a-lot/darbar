@@ -46,6 +46,14 @@
   --font-sans: "Plus Jakarta Sans", system-ui, -apple-system, sans-serif;
   --font-mono: "JetBrains Mono", ui-monospace, monospace;
 
+  /* 6 Distinct Jewel-Tone Player House Colors */
+  --p0-color: #f43f5e; /* Ruby Rose */
+  --p1-color: #22d3ee; /* Peacock Cyan */
+  --p2-color: #fbbf24; /* Saffron Gold */
+  --p3-color: #c084fc; /* Royal Amethyst */
+  --p4-color: #34d399; /* Jade Emerald */
+  --p5-color: #fb923c; /* Marigold Coral */
+
   --shadow-deep: 0 22px 55px rgba(0, 0, 0, 0.65);
   --shadow-gold: 0 0 26px rgba(245, 185, 66, 0.24);
   --radius-sm: 10px;

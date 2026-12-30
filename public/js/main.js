@@ -137,6 +137,7 @@ class DarbarApp {
       onChat: (text) => this.net.sendChat(text),
       onSpectator: (patch) => this.net.spectatorControl(patch),
       onReturnToLobby: () => {
+        document.getElementById("darbar-tether-svg")?.remove();
         clearModalRoot();
         clearCurtain();
         this.net.returnToLobby();
@@ -145,6 +146,7 @@ class DarbarApp {
 
     this._bindNetwork();
     this._startCountdownLoop();
+    window.addEventListener("resize", () => fx.drawTether(this.game));
     fx.init();
     this.render();
     this.net.connect(savedName());
@@ -208,6 +210,7 @@ class DarbarApp {
       if (!room.inGame) {
         this.game = null;
         this.curtainShownForKey = null;
+        document.getElementById("darbar-tether-svg")?.remove();
         clearModalRoot();
         clearCurtain();
       }
@@ -216,10 +219,6 @@ class DarbarApp {
     this.net.on("game_state", ({ state, newEvents }) => {
       this.game = state;
       this._lastTickSec = -1;
-      if (newEvents?.length) {
-        fx.reactToEvents(newEvents);
-        sound.reactToEvents(newEvents);
-      }
 
       if (this.room?.config?.playMode === "pass_and_play" && state.phase !== "GAME_OVER") {
         const next = findNextPassAndPlayHuman(state);
@@ -238,6 +237,13 @@ class DarbarApp {
       }
 
       this.render();
+      requestAnimationFrame(() => {
+        fx.drawTether(state);
+        if (newEvents?.length) {
+          fx.reactToEvents(newEvents, state);
+          sound.reactToEvents(newEvents, state.viewerPlayerId);
+        }
+      });
       syncGameModals(state, {
         onCommand: (cmd) => this.net.sendCommand(cmd),
         onRematch: () => {

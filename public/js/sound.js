@@ -1,11 +1,24 @@
 /**
- * DARBAR (दरबार) — Procedural Web Audio Engine & Web Speech Announcer
- * Zero external audio files. Synthesizes tabla-inspired strikes, mohur coin clinks,
- * bronze Chunauti gong, Vetal drone & bells, silk card flips, and seal stamps.
+ * DARBAR (दरबार) — Procedural Audio & Fluent Succinct Voice Announcer
+ * Zero player names spoken: glows the player's House Color visually and announces
+ * only crisp 1–2 word action cues using the highest-quality natural voice available.
  */
 
 const MUTE_KEY = "darbar_audio_muted";
 const VOICE_KEY = "darbar_voice_enabled";
+
+const ACTION_SPEECH = {
+  kamaai: "Income",
+  qarz: "Foreign aid",
+  tax: "Tax",
+  chori: "Steal",
+  loot_single: "Loot",
+  loot_table: "Table loot",
+  adal_badal: "Swap",
+  vadh: "Assassinate",
+  hathya: "Coup",
+  balidhaan: "Sacrifice",
+};
 
 class DarbarSoundEngine {
   constructor() {
@@ -14,25 +27,48 @@ class DarbarSoundEngine {
     this._noiseBuffer = null;
     this._muted = this._loadBool(MUTE_KEY, false);
     this._voiceEnabled = this._loadBool(VOICE_KEY, true);
+    this._preferredVoice = null;
+    this._lastSpokenAt = 0;
     this._bindUnlock();
+    this._initVoices();
   }
 
   _loadBool(key, fallback) {
     try {
       const v = localStorage.getItem(key);
-      if (v === null) return fallback;
-      return v === "1";
+      return v === null ? fallback : v === "1";
     } catch {
       return fallback;
     }
   }
 
   _saveBool(key, val) {
-    try {
-      localStorage.setItem(key, val ? "1" : "0");
-    } catch {
-      // Ignore storage errors
-    }
+    try { localStorage.setItem(key, val ? "1" : "0"); } catch {}
+  }
+
+  _initVoices() {
+    if (typeof window === "undefined" || !("speechSynthesis" in window)) return;
+    const pickVoice = () => {
+      const voices = window.speechSynthesis.getVoices() || [];
+      if (!voices.length) return;
+      // Rank natural / enhanced voices (prefer smooth English voices; Indian English natural voices shine here)
+      const score = (v) => {
+        let s = 0;
+        const n = (v.name || "").toLowerCase();
+        const lang = (v.lang || "").toLowerCase();
+        if (lang.startsWith("en")) s += 20;
+        if (lang === "en-in") s += 14;
+        if (lang === "en-gb") s += 8;
+        if (n.includes("natural") || n.includes("neural") || n.includes("enhanced") || n.includes("premium")) s += 40;
+        if (n.includes("aria") || n.includes("samantha") || n.includes("daniel") || n.includes("rishi") || n.includes("veena") || n.includes("karen") || n.includes("moira")) s += 22;
+        if (n.includes("google") && lang.startsWith("en")) s += 16;
+        if (n.includes("compact") || n.includes("espeak")) s -= 30;
+        return s;
+      };
+      this._preferredVoice = [...voices].sort((a, b) => score(b) - score(a))[0] || null;
+    };
+    pickVoice();
+    window.speechSynthesis.addEventListener?.("voiceschanged", pickVoice);
   }
 
   _bindUnlock() {
@@ -48,17 +84,10 @@ class DarbarSoundEngine {
     document.addEventListener("touchstart", unlock, { passive: true, once: true });
   }
 
-  get muted() {
-    return this._muted;
-  }
+  get muted() { return this._muted; }
+  get voiceEnabled() { return this._voiceEnabled; }
 
-  get voiceEnabled() {
-    return this._voiceEnabled;
-  }
-
-  unlock() {
-    if (!this._muted) this._ensure();
-  }
+  unlock() { if (!this._muted) this._ensure(); }
 
   toggleMute() {
     this._muted = !this._muted;
@@ -80,6 +109,7 @@ class DarbarSoundEngine {
       try { window.speechSynthesis.cancel(); } catch {}
     } else {
       this.click();
+      this.announce("Voice ready", { priority: true });
     }
     return this._voiceEnabled;
   }
@@ -109,13 +139,11 @@ class DarbarSoundEngine {
   }
 
   _noise(ctx) {
-    if (this._noiseBuffer && this._noiseBuffer.sampleRate === ctx.sampleRate) {
-      return this._noiseBuffer;
-    }
+    if (this._noiseBuffer && this._noiseBuffer.sampleRate === ctx.sampleRate) return this._noiseBuffer;
     const len = Math.floor(ctx.sampleRate * 0.5);
     const buf = ctx.createBuffer(1, len, ctx.sampleRate);
-    const data = buf.getChannelData(0);
-    for (let i = 0; i < len; i++) data[i] = Math.random() * 2 - 1;
+    const d = buf.getChannelData(0);
+    for (let i = 0; i < len; i++) d[i] = Math.random() * 2 - 1;
     this._noiseBuffer = buf;
     return buf;
   }
@@ -126,13 +154,10 @@ class DarbarSoundEngine {
     const amp = ctx.createGain();
     osc.type = type;
     osc.frequency.setValueAtTime(freq, start);
-    if (endFreq !== null) {
-      osc.frequency.exponentialRampToValueAtTime(Math.max(20, endFreq), start + decay);
-    }
+    if (endFreq !== null) osc.frequency.exponentialRampToValueAtTime(Math.max(20, endFreq), start + decay);
     amp.gain.setValueAtTime(0.0001, start);
     amp.gain.linearRampToValueAtTime(gain, start + attack);
     amp.gain.exponentialRampToValueAtTime(0.0001, start + attack + decay);
-
     if (filterFreq) {
       const flt = ctx.createBiquadFilter();
       flt.type = "lowpass";
@@ -167,19 +192,24 @@ class DarbarSoundEngine {
     src.stop(start + duration + 0.02);
   }
 
-  // ---- Signature Darbar Sound Effects ----
-
   click() {
     const ctx = this._ensure();
     if (!ctx) return;
-    this._tone(ctx, { type: "triangle", freq: 620, endFreq: 380, decay: 0.055, gain: 0.1 });
+    this._tone(ctx, { type: "triangle", freq: 620, endFreq: 380, decay: 0.055, gain: 0.09 });
+  }
+
+  yourTurn() {
+    const ctx = this._ensure();
+    if (!ctx) return;
+    this._tone(ctx, { type: "sine", freq: 587.33, decay: 0.18, gain: 0.1 });
+    this._tone(ctx, { type: "triangle", freq: 880, delay: 0.075, decay: 0.24, gain: 0.09 });
   }
 
   cardFlip() {
     const ctx = this._ensure();
     if (!ctx) return;
-    this._swish(ctx, { duration: 0.14, freq: 1850, gain: 0.1, q: 1.8 });
-    this._tone(ctx, { type: "sine", freq: 240, endFreq: 160, decay: 0.06, gain: 0.06 });
+    this._swish(ctx, { duration: 0.13, freq: 1850, gain: 0.1, q: 1.8 });
+    this._tone(ctx, { type: "sine", freq: 240, endFreq: 160, decay: 0.06, gain: 0.05 });
   }
 
   coin(count = 2) {
@@ -189,17 +219,16 @@ class DarbarSoundEngine {
     for (let i = 0; i < n; i++) {
       const delay = i * 0.065;
       const base = 1046 + (i % 3) * 165;
-      this._tone(ctx, { type: "sine", freq: base, delay, decay: 0.19, gain: 0.11 });
-      this._tone(ctx, { type: "triangle", freq: base * 2.01, delay, decay: 0.11, gain: 0.06 });
+      this._tone(ctx, { type: "sine", freq: base, delay, decay: 0.18, gain: 0.1 });
+      this._tone(ctx, { type: "triangle", freq: base * 2.01, delay, decay: 0.1, gain: 0.055 });
     }
   }
 
-  /** Deep tabla-style thump (bayan) + metallic rim (dayan) */
   tabla(delay = 0) {
     const ctx = this._ensure();
     if (!ctx) return;
-    this._tone(ctx, { type: "sine", freq: 128, endFreq: 76, delay, decay: 0.24, gain: 0.26 });
-    this._tone(ctx, { type: "triangle", freq: 340, endFreq: 265, delay: delay + 0.11, decay: 0.13, gain: 0.11 });
+    this._tone(ctx, { type: "sine", freq: 128, endFreq: 76, delay, decay: 0.24, gain: 0.24 });
+    this._tone(ctx, { type: "triangle", freq: 340, endFreq: 265, delay: delay + 0.11, decay: 0.13, gain: 0.1 });
   }
 
   action(type) {
@@ -207,16 +236,16 @@ class DarbarSoundEngine {
     if (!ctx) return;
     if (type === "kamaai" || type === "qarz" || type === "tax") {
       this.cardFlip();
-      this.coin(type === "tax" ? 3 : 2);
+      this.coin(type === "tax" ? 3 : type === "qarz" ? 2 : 1);
     } else if (type === "chori" || type === "loot_single" || type === "loot_table") {
-      this._swish(ctx, { duration: 0.16, freq: 2200, gain: 0.12 });
+      this._swish(ctx, { duration: 0.16, freq: 2200, gain: 0.11 });
       this.coin(type === "chori" ? 2 : 4);
     } else if (type === "adal_badal") {
       this.cardFlip();
-      setTimeout(() => this.cardFlip(), 90);
+      setTimeout(() => this.cardFlip(), 95);
     } else if (type === "vadh" || type === "hathya") {
-      this._swish(ctx, { duration: 0.2, freq: 950, gain: 0.16, q: 2.2 });
-      this._tone(ctx, { type: "sawtooth", freq: 145, endFreq: 62, delay: 0.05, decay: 0.32, gain: 0.18, filterFreq: 480 });
+      this._swish(ctx, { duration: 0.2, freq: 950, gain: 0.15, q: 2.2 });
+      this._tone(ctx, { type: "sawtooth", freq: 145, endFreq: 62, delay: 0.05, decay: 0.3, gain: 0.17, filterFreq: 480 });
     } else if (type === "maarkaat" || type === "balidhaan") {
       this.vetal();
     } else {
@@ -224,119 +253,163 @@ class DarbarSoundEngine {
     }
   }
 
-  /** Resonant bronze court gong for Chunauti! */
   challenge() {
     const ctx = this._ensure();
     if (!ctx) return;
-    this._tone(ctx, { type: "sawtooth", freq: 196, endFreq: 184, decay: 0.65, gain: 0.16, filterFreq: 900 });
-    this._tone(ctx, { type: "triangle", freq: 294, endFreq: 278, delay: 0.02, decay: 0.55, gain: 0.12 });
-    this._tone(ctx, { type: "sine", freq: 112, endFreq: 72, decay: 0.45, gain: 0.28 });
-    this._swish(ctx, { duration: 0.18, freq: 1200, gain: 0.1 });
+    this._tone(ctx, { type: "sawtooth", freq: 196, endFreq: 184, decay: 0.6, gain: 0.15, filterFreq: 860 });
+    this._tone(ctx, { type: "triangle", freq: 294, endFreq: 278, delay: 0.02, decay: 0.5, gain: 0.11 });
+    this._tone(ctx, { type: "sine", freq: 112, endFreq: 72, decay: 0.42, gain: 0.26 });
+    this._swish(ctx, { duration: 0.16, freq: 1200, gain: 0.09 });
   }
 
-  /** Crisp brass shield chime for Blocks */
   block() {
     const ctx = this._ensure();
     if (!ctx) return;
-    this._tone(ctx, { type: "triangle", freq: 523.25, decay: 0.28, gain: 0.14 });
-    this._tone(ctx, { type: "sine", freq: 783.99, delay: 0.04, decay: 0.32, gain: 0.12 });
-    this._tone(ctx, { type: "sine", freq: 1046.5, delay: 0.08, decay: 0.24, gain: 0.07 });
+    this._tone(ctx, { type: "triangle", freq: 523.25, decay: 0.26, gain: 0.13 });
+    this._tone(ctx, { type: "sine", freq: 783.99, delay: 0.04, decay: 0.3, gain: 0.11 });
+    this._tone(ctx, { type: "sine", freq: 1046.5, delay: 0.08, decay: 0.22, gain: 0.065 });
   }
 
   bluffCaught() {
     const ctx = this._ensure();
     if (!ctx) return;
-    this._tone(ctx, { type: "sawtooth", freq: 310, endFreq: 130, decay: 0.42, gain: 0.16, filterFreq: 700 });
-    this._tone(ctx, { type: "triangle", freq: 220, endFreq: 110, delay: 0.08, decay: 0.46, gain: 0.14 });
+    this._tone(ctx, { type: "sawtooth", freq: 310, endFreq: 130, decay: 0.4, gain: 0.15, filterFreq: 680 });
+    this._tone(ctx, { type: "triangle", freq: 220, endFreq: 110, delay: 0.08, decay: 0.44, gain: 0.13 });
   }
 
-  /** Heavy royal wax seal stamp for EXILED */
+  proven() {
+    const ctx = this._ensure();
+    if (!ctx) return;
+    this._tone(ctx, { type: "triangle", freq: 440, decay: 0.18, gain: 0.11 });
+    this._tone(ctx, { type: "triangle", freq: 659.25, delay: 0.07, decay: 0.28, gain: 0.11 });
+  }
+
   sealStamp() {
     const ctx = this._ensure();
     if (!ctx) return;
-    this._tone(ctx, { type: "sine", freq: 110, endFreq: 42, decay: 0.28, gain: 0.34 });
-    this._swish(ctx, { duration: 0.09, freq: 650, gain: 0.14, q: 1.2 });
+    this._tone(ctx, { type: "sine", freq: 110, endFreq: 42, decay: 0.28, gain: 0.32 });
+    this._swish(ctx, { duration: 0.09, freq: 650, gain: 0.13, q: 1.2 });
   }
 
-  /** Eerie tanpura fifth drone + silver spirit bell for Vetal / MaarKaat / Balidhaan */
   vetal() {
     const ctx = this._ensure();
     if (!ctx) return;
-    this._tone(ctx, { type: "sawtooth", freq: 146.83, endFreq: 142, decay: 0.9, gain: 0.12, filterFreq: 420 });
-    this._tone(ctx, { type: "triangle", freq: 220, endFreq: 215, delay: 0.06, decay: 0.85, gain: 0.1 });
-    this._tone(ctx, { type: "sine", freq: 880, delay: 0.12, decay: 0.7, gain: 0.09 });
-    this._tone(ctx, { type: "sine", freq: 1318.5, delay: 0.18, decay: 0.65, gain: 0.06 });
+    this._tone(ctx, { type: "sawtooth", freq: 146.83, endFreq: 142, decay: 0.85, gain: 0.11, filterFreq: 420 });
+    this._tone(ctx, { type: "triangle", freq: 220, endFreq: 215, delay: 0.06, decay: 0.8, gain: 0.095 });
+    this._tone(ctx, { type: "sine", freq: 880, delay: 0.12, decay: 0.65, gain: 0.085 });
   }
 
-  /** Countdown clock tick */
   tick(urgent = false) {
     const ctx = this._ensure();
     if (!ctx) return;
     this._tone(ctx, {
       type: urgent ? "square" : "sine",
       freq: urgent ? 980 : 720,
-      decay: 0.045,
-      gain: urgent ? 0.06 : 0.035,
+      decay: 0.04,
+      gain: urgent ? 0.055 : 0.03,
       filterFreq: 1800,
     });
   }
 
-  /** Regal sitar-inspired victory arpeggio */
   win() {
     const ctx = this._ensure();
     if (!ctx) return;
-    const notes = [293.66, 369.99, 440, 587.33, 739.99, 880]; // D major pentatonic-ish royal flourish
-    notes.forEach((f, i) => {
-      this._tone(ctx, { type: "triangle", freq: f, delay: i * 0.095, decay: 0.55, gain: 0.12 });
-      this._tone(ctx, { type: "sine", freq: f * 2, delay: i * 0.095, decay: 0.35, gain: 0.05 });
+    [293.66, 369.99, 440, 587.33, 739.99, 880].forEach((f, i) => {
+      this._tone(ctx, { type: "triangle", freq: f, delay: i * 0.095, decay: 0.52, gain: 0.11 });
+      this._tone(ctx, { type: "sine", freq: f * 2, delay: i * 0.095, decay: 0.32, gain: 0.045 });
     });
     this.tabla(0);
   }
 
-  /** Short spoken court announcer using Web Speech API */
-  announce(text, opts = {}) {
+  /** Fluent, concise spoken cue — never reads verbose names or log text */
+  announce(text, { priority = false } = {}) {
     if (this._muted || !this._voiceEnabled || !text) return;
     if (typeof window === "undefined" || !("speechSynthesis" in window) || typeof SpeechSynthesisUtterance === "undefined") {
       return;
     }
+    const now = Date.now();
+    if (!priority && now - this._lastSpokenAt < 280) return;
+    this._lastSpokenAt = now;
+
     try {
       const synth = window.speechSynthesis;
-      if (opts.interrupt !== false) synth.cancel();
+      if (priority || synth.pending) synth.cancel();
       const u = new SpeechSynthesisUtterance(String(text));
-      u.rate = opts.rate ?? 1.05;
-      u.pitch = opts.pitch ?? 0.98;
-      u.volume = opts.volume ?? 0.85;
+      if (this._preferredVoice) u.voice = this._preferredVoice;
+      u.rate = 0.98;
+      u.pitch = 0.98;
+      u.volume = 0.9;
       synth.speak(u);
     } catch {
-      // Ignore synthesis restrictions
+      // Ignore synthesis errors
     }
   }
 
-  reactToEvents(events) {
+  /**
+   * Reacts ONLY with crisp SFX + succinct action cues (no player names!).
+   * Player identity is communicated visually via House Color glow.
+   */
+  reactToEvents(events, viewerPlayerId = null) {
     if (!Array.isArray(events) || events.length === 0) return;
+    // Speak only the highest-signal event in a batch so speech stays natural and un-cluttered
+    let cue = null;
+    let cuePriority = false;
+
     for (const ev of events) {
       if (ev.type === "game_started") {
         this.tabla();
         this.cardFlip();
-        this.announce("The Darbar begins.");
+        cue = "Begin.";
+      } else if (ev.type === "turn_started" && viewerPlayerId && ev.actorId === viewerPlayerId) {
+        this.yourTurn();
       } else if (ev.type === "action_declared") {
         this.action(ev.action);
-        this.announce(ev.message, { interrupt: true });
-      } else if (ev.type === "action_challenged" || ev.type === "block_challenged") {
-        this.challenge();
-        this.announce(`Chunauti! ${ev.message}`, { interrupt: true, pitch: 0.92 });
+        if (ev.action === "maarkaat") {
+          const role = ev.message.match(/purging\s+([A-Za-z]+)/i)?.[1] || "";
+          cue = role ? `Purge ${role}.` : "Purge.";
+          cuePriority = true;
+        } else if (ACTION_SPEECH[ev.action]) {
+          cue = `${ACTION_SPEECH[ev.action]}.`;
+          cuePriority = true;
+        }
       } else if (ev.type === "block_declared") {
         this.block();
-        this.announce(ev.message, { interrupt: true });
+        cue = ev.roleCount === 2 ? "Pair block." : `${ev.role} block.`;
+        cuePriority = true;
+      } else if (ev.type === "action_challenged" || ev.type === "block_challenged") {
+        this.challenge();
+        cue = "Challenge!";
+        cuePriority = true;
       } else if (ev.type === "challenge_succeeded_bluff_caught") {
         this.bluffCaught();
-      } else if (ev.type === "player_eliminated" || ev.type === "influence_lost") {
+        cue = "Bluff caught!";
+        cuePriority = true;
+      } else if (ev.type === "challenge_failed_proof_revealed") {
+        this.proven();
+        cue = "Proven.";
+        cuePriority = true;
+      } else if (ev.type === "maarkaat_discard") {
         this.sealStamp();
+        cue = "Discarded.";
+      } else if (ev.type === "maarkaat_claim_absent") {
+        this.click();
+        cue = "None.";
+      } else if (ev.type === "balidhaan_escape") {
+        this.block();
+        cue = "Escaped.";
+        cuePriority = true;
+      } else if (ev.type === "player_eliminated") {
+        this.sealStamp();
+        cue = "Eliminated.";
+        cuePriority = true;
       } else if (ev.type === "anti_draw_win" || ev.type === "game_over") {
         this.win();
-        this.announce("Hoon main Samrat!", { interrupt: true });
+        cue = "Victory!";
+        cuePriority = true;
       }
     }
+
+    if (cue) this.announce(cue, { priority: cuePriority });
   }
 }
 

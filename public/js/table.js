@@ -1,16 +1,16 @@
 /**
- * DARBAR (दरबार) — Lively Grand Oval Royal-Court Table, Action Spotlight,
- * Live Challenge/Counteraction Countdown Timer, Audio Controls & Drawer
+ * DARBAR (दरबार) — Lively Color-Coded Grand Oval Royal-Court Table
  */
 
 import {
   ACTION_CATALOG,
   ALL_ROLES,
   CORE_ROLES,
-  HOUSE_CRESTS,
   ROLE_CATALOG,
   createCardElement,
+  getCarpetMandalaSvg,
   getCoinSvg,
+  getPlayerColor,
   getRoleEmblemSvg,
 } from "./cardRenderer.js";
 import { escapeHtml } from "./animations.js";
@@ -46,8 +46,8 @@ const ACTION_ORDER = [
   "balidhaan",
 ];
 
-function nameOf(state, id) {
-  return state.players.find((p) => p.id === id)?.name || "Court";
+function findPlayer(state, id) {
+  return state.players.find((p) => p.id === id) || null;
 }
 
 function isTimedResponsePhase(phase) {
@@ -62,45 +62,52 @@ function isTimedResponsePhase(phase) {
   );
 }
 
+function styledName(state, id) {
+  const p = findPlayer(state, id);
+  if (!p) return "Court";
+  const c = getPlayerColor(p.seatIndex);
+  return `<strong style="color:${c.hex};">${escapeHtml(p.name)}</strong>`;
+}
+
 function buildStatusText(state) {
   const pa = state.pendingAction;
   switch (state.phase) {
     case "AWAITING_ACTION":
-      return `Turn ${state.turnNumber}: <strong>${escapeHtml(nameOf(state, state.currentTurnPlayerId))}</strong> to act.`;
+      return `Turn ${state.turnNumber} · ${styledName(state, state.currentTurnPlayerId)} to act`;
     case "AWAITING_ACTION_RESPONSE":
       return pa
-        ? `<strong>${escapeHtml(nameOf(state, pa.actorId))}</strong> claims <strong>${escapeHtml(ACTION_CATALOG[pa.type]?.label || pa.type)}</strong>${pa.targetId ? ` on <strong>${escapeHtml(nameOf(state, pa.targetId))}</strong>` : ""}${pa.purgedRole ? ` (purge <strong>${escapeHtml(pa.purgedRole)}</strong>)` : ""}.`
+        ? `${styledName(state, pa.actorId)} · <strong>${escapeHtml(ACTION_CATALOG[pa.type]?.label || pa.type)}</strong>${pa.targetId ? ` → ${styledName(state, pa.targetId)}` : ""}${pa.purgedRole ? ` (${escapeHtml(pa.purgedRole)})` : ""}`
         : "Awaiting response…";
     case "AWAITING_BLOCK":
       return pa
-        ? `Block window: <strong>${escapeHtml(ACTION_CATALOG[pa.type]?.label || pa.type)}</strong> by <strong>${escapeHtml(nameOf(state, pa.actorId))}</strong>.`
+        ? `Block ${escapeHtml(ACTION_CATALOG[pa.type]?.label || pa.type)} by ${styledName(state, pa.actorId)}?`
         : "Block window open.";
     case "AWAITING_BLOCK_CHALLENGE":
       return pa
-        ? `<strong>${escapeHtml(nameOf(state, pa.blockerId))}</strong> blocks with <strong>${pa.blockRoleCount === 2 ? `2× ${pa.blockRole}` : pa.blockRole}</strong>!`
+        ? `${styledName(state, pa.blockerId)} · <strong>${pa.blockRoleCount === 2 ? `2× ${pa.blockRole}` : pa.blockRole}</strong> Block`
         : "Block challenge open.";
     case "LOOT_TABLE_RESPONSE":
       return pa
-        ? `Table Loot: <strong>${escapeHtml(nameOf(state, pa.queuePlayerIds[pa.queueIndex]))}</strong> to pay 1 or escape with a pair.`
+        ? `Table Loot · ${styledName(state, pa.queuePlayerIds[pa.queueIndex])}`
         : "Table Loot resolving.";
     case "MAARKAAT_RESPONSE":
       return pa
-        ? `MaarKaat (${escapeHtml(pa.purgedRole)}): <strong>${escapeHtml(nameOf(state, pa.queuePlayerIds[pa.queueIndex]))}</strong> discards or claims absent.`
+        ? `Purge ${escapeHtml(pa.purgedRole)} · ${styledName(state, pa.queuePlayerIds[pa.queueIndex])}`
         : "MaarKaat resolving.";
     case "MAARKAAT_CHALLENGE_DECISION":
       return pa
-        ? `<strong>${escapeHtml(nameOf(state, pa.maarkaatDefenderId))}</strong> claims NO ${escapeHtml(pa.purgedRole)}. Challenge?`
+        ? `${styledName(state, pa.maarkaatDefenderId)} claims no ${escapeHtml(pa.purgedRole)}`
         : "Vetal challenge open.";
     case "BALIDHAAN_ESCAPE":
       return pa
-        ? `Balidhaan: <strong>${escapeHtml(nameOf(state, pa.queuePlayerIds[pa.queueIndex]))}</strong> may pay 5 to escape!`
+        ? `Balidhaan · ${styledName(state, pa.queuePlayerIds[pa.queueIndex])} (5c escape?)`
         : "Balidhaan resolving.";
     case "CHOOSING_INFLUENCE_LOSS":
-      return `<strong>${escapeHtml(nameOf(state, state.pendingLoss?.playerId))}</strong> is exiling an Influence.`;
+      return `${styledName(state, state.pendingLoss?.playerId)} exiling Influence`;
     case "CHOOSING_EXCHANGE":
-      return `<strong>${escapeHtml(nameOf(state, state.pendingExchange?.playerId))}</strong> is performing Adal-Badal.`;
+      return `${styledName(state, state.pendingExchange?.playerId)} swapping cards`;
     case "GAME_OVER":
-      return `<strong>${escapeHtml(nameOf(state, state.winnerId))}</strong>: <em>"Hoon main Samrat."</em>`;
+      return `${styledName(state, state.winnerId)} · <em>"Hoon main Samrat."</em>`;
     default:
       return "Darbar in progress.";
   }
@@ -117,11 +124,12 @@ export class TableView {
     const shell = document.createElement("div");
     shell.className = "table-shell";
 
-    const viewer = state.viewerPlayerId
-      ? state.players.find((p) => p.id === state.viewerPlayerId)
-      : null;
+    const viewer = state.viewerPlayerId ? findPlayer(state, state.viewerPlayerId) : null;
     const isSpectator = room.config.playMode === "spectator";
     const timerSec = room.config.responseTimerSec || 0;
+    const activeTurnId = this._highlightPlayerId(state);
+    const activePlayer = activeTurnId ? findPlayer(state, activeTurnId) : null;
+    const activeGlow = activePlayer ? getPlayerColor(activePlayer.seatIndex).hex : "#f5b942";
 
     // TOP HUD
     const hud = document.createElement("header");
@@ -145,29 +153,17 @@ export class TableView {
     `;
     shell.appendChild(hud);
 
-    hud.querySelector("#btn-mute").addEventListener("click", () => {
-      sound.toggleMute();
-      this.cb.onRerender();
-    });
-    hud.querySelector("#btn-voice").addEventListener("click", () => {
-      sound.toggleVoice();
-      this.cb.onRerender();
-    });
+    hud.querySelector("#btn-mute").addEventListener("click", () => { sound.toggleMute(); this.cb.onRerender(); });
+    hud.querySelector("#btn-voice").addEventListener("click", () => { sound.toggleVoice(); this.cb.onRerender(); });
     hud.querySelector("#btn-rules").addEventListener("click", openRulesModal);
     hud.querySelector("#btn-lobby").addEventListener("click", this.cb.onReturnToLobby);
     if (isSpectator) {
-      hud.querySelector("[data-spec-pause]")?.addEventListener("click", () =>
-        this.cb.onSpectator({ paused: !room.spectatorPaused }),
-      );
-      hud.querySelector("[data-spec-reveal]")?.addEventListener("click", () =>
-        this.cb.onSpectator({ revealAll: !room.spectatorRevealAll }),
-      );
-      hud.querySelector("[data-spec-speed]")?.addEventListener("change", (e) =>
-        this.cb.onSpectator({ speedMs: Number(e.target.value) }),
-      );
+      hud.querySelector("[data-spec-pause]")?.addEventListener("click", () => this.cb.onSpectator({ paused: !room.spectatorPaused }));
+      hud.querySelector("[data-spec-reveal]")?.addEventListener("click", () => this.cb.onSpectator({ revealAll: !room.spectatorRevealAll }));
+      hud.querySelector("[data-spec-speed]")?.addEventListener("change", (e) => this.cb.onSpectator({ speedMs: Number(e.target.value) }));
     }
 
-    // MAIN AREA: Grand Oval Court Table + Right Drawer
+    // MAIN GRAND OVAL COURT TABLE
     const main = document.createElement("main");
     main.className = "table-main";
 
@@ -179,6 +175,14 @@ export class TableView {
 
     const oval = document.createElement("div");
     oval.className = "court-oval";
+    oval.style.setProperty("--active-glow", activeGlow);
+    oval.innerHTML = `
+      ${getCarpetMandalaSvg()}
+      <span class="diya-glow diya-glow--tl"></span>
+      <span class="diya-glow diya-glow--tr"></span>
+      <span class="diya-glow diya-glow--bl"></span>
+      <span class="diya-glow diya-glow--br"></span>
+    `;
 
     // Perimeter Opponent Ring
     const seatedPlayers = isSpectator || !viewer
@@ -188,29 +192,23 @@ export class TableView {
     ring.className = `seats-ring${isSpectator ? " is-spectator" : ""}`;
     ring.dataset.count = String(seatedPlayers.length);
 
-    const activeTurnId = this._highlightPlayerId(state);
     const pa = state.pendingAction;
-
     for (const p of seatedPlayers) {
+      const pColor = getPlayerColor(p.seatIndex);
       const pod = document.createElement("div");
       pod.className = `seat-pod${p.id === activeTurnId ? " is-active" : ""}${p.eliminated ? " is-eliminated" : ""}`;
+      pod.dataset.playerId = p.id;
+      pod.style.setProperty("--p-color", pColor.hex);
 
-      // Contextual speech bubble on active responder / actor / passed players
       let bubbleHtml = "";
       if (pa) {
         if (state.phase === "AWAITING_BLOCK_CHALLENGE" && pa.blockerId === p.id) {
           bubbleHtml = `<span class="seat-pod__bubble">${pa.blockRoleCount === 2 ? `2× ${pa.blockRole}` : `Block: ${pa.blockRole}`}</span>`;
         } else if (state.phase === "AWAITING_ACTION_RESPONSE" && pa.actorId === p.id) {
           bubbleHtml = `<span class="seat-pod__bubble">${escapeHtml(ACTION_CATALOG[pa.type]?.label || pa.type)}</span>`;
-        } else if (
-          (state.phase === "AWAITING_ACTION_RESPONSE" || state.phase === "AWAITING_BLOCK") &&
-          pa.passedPlayerIds?.includes(p.id)
-        ) {
+        } else if ((state.phase === "AWAITING_ACTION_RESPONSE" || state.phase === "AWAITING_BLOCK") && pa.passedPlayerIds?.includes(p.id)) {
           bubbleHtml = `<span class="seat-pod__bubble seat-pod__bubble--passed">✓ Allowed</span>`;
-        } else if (
-          state.phase === "AWAITING_BLOCK_CHALLENGE" &&
-          pa.blockPassedPlayerIds?.includes(p.id)
-        ) {
+        } else if (state.phase === "AWAITING_BLOCK_CHALLENGE" && pa.blockPassedPlayerIds?.includes(p.id)) {
           bubbleHtml = `<span class="seat-pod__bubble seat-pod__bubble--passed">✓ Accepted</span>`;
         }
       }
@@ -218,11 +216,14 @@ export class TableView {
       pod.innerHTML = `
         ${bubbleHtml}
         <div class="seat-pod__head">
-          <span class="seat-pod__name">${HOUSE_CRESTS[p.avatarId % 6]} ${escapeHtml(p.name)}</span>
+          <span style="display:flex;align-items:center;gap:6px;min-width:0;">
+            <span class="seat-pod__crest-dot">${pColor.crest}</span>
+            <span class="seat-pod__name">${escapeHtml(p.name)}</span>
+          </span>
           <span class="coin-pill">${getCoinSvg(12)} ${p.coins}</span>
         </div>
         <div style="display:flex;justify-content:space-between;align-items:center;font-size:9.5px;color:var(--sand-dim);">
-          <span>${p.kind === "bot" ? escapeHtml(p.botDifficulty || "AI") : p.connected ? "Human" : "Offline"}</span>
+          <span style="color:${pColor.hex};font-weight:700;">${escapeHtml(pColor.name)} · ${p.kind === "bot" ? escapeHtml(p.botDifficulty || "AI") : p.connected ? "Human" : "Offline"}</span>
           <span>${p.eliminated ? "EXILED" : `${p.liveCardCount} live`}</span>
         </div>
         <div class="seat-pod__cards"></div>
@@ -230,25 +231,20 @@ export class TableView {
       const cardsWrap = pod.querySelector(".seat-pod__cards");
       for (const c of p.cards) {
         cardsWrap.appendChild(
-          createCardElement({
-            role: c.role,
-            revealed: c.revealed,
-            faceDown: !c.revealed && !c.role,
-            size: "xs",
-          }),
+          createCardElement({ role: c.role, revealed: c.revealed, faceDown: !c.revealed && !c.role, size: "xs" }),
         );
       }
       ring.appendChild(pod);
     }
     oval.appendChild(ring);
 
-    // Heart of the Oval: Stacked Darbar Deck + Spotlight Stage + Rajkosh Gold Vault
+    // Center Hub: Stacked Deck + Action Spotlight + Rajkosh Vault
     const hub = document.createElement("div");
     hub.className = "court-hub";
 
-    // Stacked Deck visual
     const deckPod = document.createElement("div");
     deckPod.className = "deck-pod";
+    deckPod.dataset.deck = "1";
     deckPod.innerHTML = `
       <div class="deck-stack">
         <div class="deck-stack__card"></div>
@@ -260,9 +256,9 @@ export class TableView {
     `;
     hub.appendChild(deckPod);
 
-    // Central Action Spotlight + Live Countdown Timer
     const spotlight = document.createElement("div");
     spotlight.className = "spotlight";
+    spotlight.style.borderColor = `color-mix(in srgb, ${activeGlow} 68%, rgba(245,185,66,0.4))`;
     const spotlightCards = this._buildSpotlightCards(state);
     if (spotlightCards) spotlight.appendChild(spotlightCards);
 
@@ -270,6 +266,9 @@ export class TableView {
     textEl.className = "spotlight__text";
     textEl.innerHTML = buildStatusText(state);
     spotlight.appendChild(textEl);
+
+    const chips = this._buildClarityChips(state);
+    if (chips) spotlight.appendChild(chips);
 
     if (isTimedResponsePhase(state.phase) && state.phaseDeadlineMs) {
       const totalMs = Math.max(1000, (state.config?.responseTimerSec || 15) * 1000);
@@ -280,7 +279,7 @@ export class TableView {
       timerWrap.innerHTML = `
         <div class="timer-meta" id="timer-meta">
           <span>${state.phase === "AWAITING_BLOCK" ? "Block Window" : "Challenge / Counter"}</span>
-          <span class="mono" id="timer-seconds">--.-s</span>
+          <span class="mono timer-seconds" id="timer-seconds">--.-s</span>
         </div>
         <div class="timer-track">
           <div class="timer-fill" id="timer-fill"></div>
@@ -290,9 +289,9 @@ export class TableView {
     }
     hub.appendChild(spotlight);
 
-    // Glowing Rajkosh Gold Vault
     const vaultPod = document.createElement("div");
     vaultPod.className = "vault-pod";
+    vaultPod.dataset.vault = "1";
     vaultPod.innerHTML = `
       <div class="coin-stack">${getCoinSvg(32)}</div>
       <div class="court-center__label">Rajkosh</div>
@@ -307,22 +306,27 @@ export class TableView {
     main.appendChild(this._buildDrawer(room, state));
     shell.appendChild(main);
 
-    // BOTTOM PLAYER SANCTUM DOCK (cards + actions side-by-side)
+    // BOTTOM PLAYER SANCTUM DOCK
     const dock = document.createElement("footer");
     dock.className = "command-dock";
 
     if (viewer && !isSpectator) {
+      const vColor = getPlayerColor(viewer.seatIndex);
       const vz = document.createElement("div");
       vz.className = "viewer-zone";
+      vz.dataset.playerId = viewer.id;
+      vz.style.setProperty("--p-color", vColor.hex);
       vz.innerHTML = `
         <div>
-          <div class="badge" style="margin-bottom:4px;">Your Seat</div>
+          <div class="badge" style="margin-bottom:4px;border-color:${vColor.hex};color:${vColor.hex};background:${vColor.soft};">
+            ${vColor.crest} ${escapeHtml(vColor.name)} · You
+          </div>
           <div style="font-family:var(--font-serif);font-size:17px;color:var(--gold-pale);white-space:nowrap;">
-            ${HOUSE_CRESTS[viewer.avatarId % 6]} ${escapeHtml(viewer.name)}
+            ${escapeHtml(viewer.name)}
           </div>
           <div style="margin-top:5px;display:flex;gap:8px;align-items:center;">
             <span class="coin-pill">${getCoinSvg(13)} ${viewer.coins}</span>
-            <span class="muted" style="font-size:11px;">${viewer.eliminated ? "EXILED" : `${viewer.liveCardCount}♥`}</span>
+            <span class="muted" style="font-size:11px;">${viewer.eliminated ? "EXILED" : `${viewer.liveCardCount} live`}</span>
           </div>
         </div>
         <div class="viewer-hand"></div>
@@ -330,12 +334,7 @@ export class TableView {
       const handEl = vz.querySelector(".viewer-hand");
       for (const c of viewer.cards) {
         handEl.appendChild(
-          createCardElement({
-            role: c.role,
-            revealed: c.revealed,
-            faceDown: !c.revealed && !c.role,
-            size: "sm",
-          }),
+          createCardElement({ role: c.role, revealed: c.revealed, faceDown: !c.revealed && !c.role, size: "sm" }),
         );
       }
       dock.appendChild(vz);
@@ -359,7 +358,6 @@ export class TableView {
     const role = state.phase === "AWAITING_BLOCK_CHALLENGE" ? pa.blockRole : pa.claimedRole;
     const count = state.phase === "AWAITING_BLOCK_CHALLENGE" ? (pa.blockRoleCount || 1) : (pa.claimedRoleCount || 1);
     if (!role) return null;
-
     const wrap = document.createElement("div");
     wrap.className = "spotlight__cards";
     for (let i = 0; i < count; i++) {
@@ -368,13 +366,23 @@ export class TableView {
     return wrap;
   }
 
+  _buildClarityChips(state) {
+    const pa = state.pendingAction;
+    if (!pa) return null;
+    const meta = ACTION_CATALOG[pa.type];
+    if (!meta) return null;
+    const row = document.createElement("div");
+    row.className = "spotlight__chips";
+    if (meta.delta) row.innerHTML += `<span class="clarity-chip">${escapeHtml(meta.delta)}</span>`;
+    if (meta.hint) row.innerHTML += `<span class="clarity-chip clarity-chip--counter">${escapeHtml(meta.hint)}</span>`;
+    return row;
+  }
+
   _highlightPlayerId(state) {
     if (state.phase === "AWAITING_ACTION") return state.currentTurnPlayerId;
-    if (
-      state.phase === "LOOT_TABLE_RESPONSE" ||
-      state.phase === "MAARKAAT_RESPONSE" ||
-      state.phase === "BALIDHAAN_ESCAPE"
-    ) {
+    if (state.phase === "AWAITING_ACTION_RESPONSE" || state.phase === "AWAITING_BLOCK") return state.pendingAction?.actorId || null;
+    if (state.phase === "AWAITING_BLOCK_CHALLENGE") return state.pendingAction?.blockerId || null;
+    if (state.phase === "LOOT_TABLE_RESPONSE" || state.phase === "MAARKAAT_RESPONSE" || state.phase === "BALIDHAAN_ESCAPE") {
       return state.pendingAction?.queuePlayerIds[state.pendingAction.queueIndex] || null;
     }
     if (state.phase === "MAARKAAT_CHALLENGE_DECISION") return state.pendingAction?.actorId || null;
@@ -432,27 +440,26 @@ export class TableView {
               title: `${meta.label} — Choose Target`,
               subtitle: meta.sub,
               items: targets.map((tid) => {
-                const tp = state.players.find((x) => x.id === tid);
+                const tp = findPlayer(state, tid);
+                const tc = getPlayerColor(tp.seatIndex);
                 return {
                   value: tid,
-                  html: `${escapeHtml(tp.name)} · ${getCoinSvg(12)} ${tp.coins} · ${tp.liveCardCount}♥`,
-                  accent: meta.accent,
+                  html: `<span style="color:${tc.hex};">${tc.crest} ${escapeHtml(tp.name)}</span> · ${getCoinSvg(12)} ${tp.coins} · ${tp.liveCardCount} live`,
+                  accent: tc.hex,
                 };
               }),
-              onPick: (targetId) =>
-                this.cb.onCommand({ type: "declare_action", playerId: viewer.id, action: act, targetId }),
+              onPick: (targetId) => this.cb.onCommand({ type: "declare_action", playerId: viewer.id, action: act, targetId }),
             });
           } else if (act === "maarkaat") {
             renderActionPickerModal({
               title: "MaarKaat — Choose Role to Purge",
-              subtitle: "Every other player clockwise must discard this role or claim absence (5c non-refundable).",
+              subtitle: "Every other player clockwise discards this role or claims absence (5c non-refundable).",
               items: lm.allowedPurgeRoles.map((r) => ({
                 value: r,
                 html: `${getRoleEmblemSvg(r, 15)} <span>${r}</span>`,
                 accent: ROLE_CATALOG[r]?.accent,
               })),
-              onPick: (purgedRole) =>
-                this.cb.onCommand({ type: "declare_action", playerId: viewer.id, action: "maarkaat", purgedRole }),
+              onPick: (purgedRole) => this.cb.onCommand({ type: "declare_action", playerId: viewer.id, action: "maarkaat", purgedRole }),
             });
           } else {
             this.cb.onCommand({ type: "declare_action", playerId: viewer.id, action: act });
@@ -476,20 +483,14 @@ export class TableView {
         const b = document.createElement("button");
         b.className = "btn btn--danger";
         b.textContent = `Discard ${purged}`;
-        b.addEventListener("click", () =>
-          this.cb.onCommand({ type: "maarkaat_discard", playerId: viewer.id }),
-        );
+        b.addEventListener("click", () => this.cb.onCommand({ type: "maarkaat_discard", playerId: viewer.id }));
         grid.appendChild(b);
       }
       if (lm.canMaarKaatClaimAbsent) {
         const b = document.createElement("button");
         b.className = "btn";
-        b.textContent = lm.canMaarKaatDiscard
-          ? `Bluff: No ${purged}`
-          : `Declare: No ${purged}`;
-        b.addEventListener("click", () =>
-          this.cb.onCommand({ type: "maarkaat_claim_absent", playerId: viewer.id }),
-        );
+        b.textContent = lm.canMaarKaatDiscard ? `Bluff: No ${purged}` : `Declare: No ${purged}`;
+        b.addEventListener("click", () => this.cb.onCommand({ type: "maarkaat_claim_absent", playerId: viewer.id }));
         grid.appendChild(b);
       }
       bar.appendChild(grid);
@@ -501,9 +502,7 @@ export class TableView {
         const b = document.createElement("button");
         b.className = "btn btn--gold";
         b.textContent = "Pay 5 Coins to Escape";
-        b.addEventListener("click", () =>
-          this.cb.onCommand({ type: "balidhaan_escape", playerId: viewer.id }),
-        );
+        b.addEventListener("click", () => this.cb.onCommand({ type: "balidhaan_escape", playerId: viewer.id }));
         grid.appendChild(b);
       }
       if (lm.canPass) {
@@ -520,14 +519,8 @@ export class TableView {
     if (lm.canChallenge) {
       const b = document.createElement("button");
       b.className = "btn btn--danger";
-      b.textContent =
-        state.phase === "MAARKAAT_CHALLENGE_DECISION"
-          ? `Chunauti! (Holds ${state.pendingAction?.purgedRole})`
-          : "Chunauti! (Challenge)";
-      b.addEventListener("click", () => {
-        sound.challenge();
-        this.cb.onCommand({ type: "challenge", playerId: viewer.id });
-      });
+      b.textContent = state.phase === "MAARKAAT_CHALLENGE_DECISION" ? `Chunauti! (Holds ${state.pendingAction?.purgedRole})` : "Chunauti! (Challenge)";
+      b.addEventListener("click", () => this.cb.onCommand({ type: "challenge", playerId: viewer.id }));
       grid.appendChild(b);
     }
 
@@ -557,10 +550,7 @@ export class TableView {
           b.style.borderColor = ROLE_CATALOG[r]?.accent || "#38bdf8";
           const owns = (lm.ownedLiveRoleCounts?.[r] || 0) >= 1;
           b.innerHTML = `${getRoleEmblemSvg(r, 15)} Block with ${r}${owns ? " ✓" : ""}`;
-          b.addEventListener("click", () => {
-            sound.block();
-            this.cb.onCommand({ type: "block", playerId: viewer.id, role: r });
-          });
+          b.addEventListener("click", () => this.cb.onCommand({ type: "block", playerId: viewer.id, role: r }));
           grid.appendChild(b);
         }
       }
@@ -569,16 +559,8 @@ export class TableView {
     if (lm.canPass) {
       const b = document.createElement("button");
       b.className = "btn btn--ghost";
-      b.textContent =
-        state.phase === "LOOT_TABLE_RESPONSE"
-          ? "Yield 1 Coin"
-          : state.phase === "MAARKAAT_CHALLENGE_DECISION"
-          ? "Accept Claim"
-          : "Allow / Pass";
-      b.addEventListener("click", () => {
-        sound.click();
-        this.cb.onCommand({ type: "pass", playerId: viewer.id });
-      });
+      b.textContent = state.phase === "LOOT_TABLE_RESPONSE" ? "Yield 1 Coin" : state.phase === "MAARKAAT_CHALLENGE_DECISION" ? "Accept Claim" : "Allow / Pass";
+      b.addEventListener("click", () => { sound.click(); this.cb.onCommand({ type: "pass", playerId: viewer.id }); });
       grid.appendChild(b);
     }
 
@@ -603,18 +585,18 @@ export class TableView {
     `;
 
     d.querySelectorAll("[data-tab]").forEach((btn) =>
-      btn.addEventListener("click", () => {
-        this.drawerTab = btn.dataset.tab;
-        this.cb.onRerender();
-      }),
+      btn.addEventListener("click", () => { this.drawerTab = btn.dataset.tab; this.cb.onRerender(); }),
     );
 
     const body = d.querySelector("#drawer-body");
     if (this.drawerTab === "log") {
       for (const ev of state.events.slice(-40).reverse()) {
+        const actor = ev.actorId ? findPlayer(state, ev.actorId) : null;
+        const dotColor = actor ? getPlayerColor(actor.seatIndex).hex : "#d99b26";
         const div = document.createElement("div");
         div.className = `log-item log-item--${ev.highlight || "neutral"}`;
-        div.textContent = ev.message;
+        div.style.borderLeftColor = dotColor;
+        div.innerHTML = `<span class="log-dot" style="background:${dotColor};"></span>${escapeHtml(ev.message)}`;
         body.appendChild(div);
       }
     } else if (this.drawerTab === "deck") {
