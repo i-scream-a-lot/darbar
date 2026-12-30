@@ -96,7 +96,7 @@ export class LobbyView {
     wrap.innerHTML = `
       <div class="lobby__topbar">
         <div class="brand-mark">
-          <span class="brand-mark__title">DARBAR</span>
+          <img class="brand-logo-img" src="/assets/logo/darbar-wordmark.png" alt="DARBAR" />
           <span class="brand-mark__deva">दरबार</span>
           ${connectedBadge}
         </div>
@@ -114,7 +114,9 @@ export class LobbyView {
 
       <section class="lobby__hero">
         <span class="lobby__eyebrow">2–6 Players · SQLite Multiplayer · ELO Ranked · Scheduled Rooms · IG / FB Invites</span>
-        <h1 class="lobby__headline">Claim the Darbar</h1>
+        <h1 class="lobby__headline lobby__headline--logo">
+          <img class="hero-wordmark" src="/assets/logo/darbar-wordmark.png" alt="DARBAR" />
+        </h1>
         <p class="lobby__sub">
           Outbluff rivals with <strong>Loot</strong> pairs, command <strong>Vetal's MaarKaat</strong> purge,
           climb the <strong>ELO Leaderboard</strong>, or schedule a game night and invite friends on <strong>Instagram &amp; Facebook</strong>.

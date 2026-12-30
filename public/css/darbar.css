@@ -137,6 +137,17 @@
   letter-spacing: 0.08em;
 }
 
+.brand-logo-img {
+  display: block;
+  height: 30px;
+  width: auto;
+  filter: drop-shadow(0 2px 8px rgba(0, 0, 0, 0.8)) saturate(1.12);
+}
+
+.brand-logo-img--sm {
+  height: 22px;
+}
+
 .brand-mark__title {
   font-family: var(--font-display);
   font-size: 26px;
@@ -168,17 +179,29 @@
   box-shadow: 0 6px 18px rgba(0, 0, 0, 0.45);
 }
 
-.lobby__headline {
-  margin: 0;
-  font-family: var(--font-display);
-  font-size: clamp(40px, 6.8vw, 72px);
-  line-height: 1.05;
-  letter-spacing: 0.08em;
-  background: linear-gradient(180deg, #fffdf4 0%, #fcd34d 58%, #b45309 100%);
-  -webkit-background-clip: text;
-  background-clip: text;
-  color: transparent;
-  filter: drop-shadow(0 6px 24px rgba(0, 0, 0, 0.85)) drop-shadow(0 0 34px rgba(245, 185, 66, 0.42));
+.lobby__headline--logo {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  background: none;
+  color: inherit;
+  filter: none;
+  margin: 4px auto 8px;
+}
+
+.hero-wordmark {
+  display: block;
+  width: min(560px, 84vw);
+  height: auto;
+  filter:
+    drop-shadow(0 12px 26px rgba(0, 0, 0, 0.88))
+    drop-shadow(0 0 28px rgba(252, 209, 22, 0.36))
+    saturate(1.08);
+  transition: transform 0.3s ease;
+}
+
+.hero-wordmark:hover {
+  transform: scale(1.02);
 }
 
 .lobby__sub {

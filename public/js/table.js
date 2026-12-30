@@ -136,7 +136,7 @@ export class TableView {
     hud.className = "table-hud";
     hud.innerHTML = `
       <div class="table-hud__group">
-        <span class="brand-mark__title" style="font-size:19px;">DARBAR</span>
+        <img class="brand-logo-img brand-logo-img--sm" src="/assets/logo/darbar-wordmark.png" alt="DARBAR" />
         <span class="brand-mark__deva">दरबार</span>
         <span class="badge">${escapeHtml(PHASE_LABEL[state.phase] || state.phase)}</span>
         <span class="badge ${state.hasVetal ? "badge--vetal" : ""}">${state.hasVetal ? "21 Cards · Vetal" : "20 Cards"}</span>
