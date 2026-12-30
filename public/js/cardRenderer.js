@@ -161,7 +161,7 @@ export const ROLE_CATALOG = Object.freeze({
     hindi: "वेताल",
     epithet: "Phantom Trickster (4+ only)",
     copies: "×1",
-    imageUrl: "/assets/cards/vetal.jpg",
+    imageUrl: "/assets/cards/vetal.jpg?v=2",
     cssClass: "d-card--vetal",
     accent: "#94a3b8",
     tag: "MaarKaat · Balidhaan",

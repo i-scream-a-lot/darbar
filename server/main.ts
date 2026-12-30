@@ -360,7 +360,7 @@ export function createRequestHandler(
               const dt = new Date(sc.scheduledForMs).toUTCString();
               ogTitle = `Darbar Game: ${sc.title}`;
               ogDesc = `Hosted by ${sc.hostName} · ${sc.members.length}/${sc.maxPlayers} joined · Scheduled for ${dt}.`;
-              ogImage = `${url.origin}/assets/cards/vetal.jpg`;
+              ogImage = `${url.origin}/assets/cards/vetal.jpg?v=2`;
             }
           }
           const html = await Deno.readTextFile(new URL("index.html", PUBLIC_ROOT_URL));
