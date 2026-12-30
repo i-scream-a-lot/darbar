@@ -86,9 +86,10 @@ body {
 }
 
 /* ==========================================================================
-   5-Layer Ancient Indian Coronation Hall Parallax Backdrop
-   Depth order: Throne Stage -> Sunbeams -> Teal/Brass Pillars & Silk Drapes
-                -> Cascading Floral Canopy -> Foreground Royal Elephants
+   6-Layer Ancient Indian Coronation Hall Parallax Backdrop
+   Depth order: Throne Stage -> Sunbeams -> Background Floral Garlands
+                -> Teal/Brass Pillars & Silk Drapes -> Carved Bronze Arch
+                -> Foreground Royal Elephants
    ========================================================================== */
 .palace-scene {
   --px: 0;
@@ -131,9 +132,28 @@ body {
   animation: chandelierGlow 7s ease-in-out infinite;
 }
 
-/* Layer 2: Midground slate-teal brass festival pillars + rani-magenta & saffron silk drapes */
+/* Layer 2: Separate background floral garland curtain (sways independently behind pillars) */
+.palace-layer--garlands {
+  transform: translate3d(calc(var(--px) * -13px), calc(var(--py) * -6px), 0);
+  transform-origin: center top;
+  animation: garlandBreeze 8.5s ease-in-out infinite alternate;
+}
+
+.palace-garlands-img {
+  position: absolute;
+  top: clamp(22px, 5vh, 52px);
+  left: 50%;
+  transform: translateX(-50%);
+  width: min(104vw, 1680px);
+  min-width: 96vw;
+  height: auto;
+  filter: drop-shadow(0 12px 24px rgba(0, 0, 0, 0.52)) brightness(0.92);
+  opacity: 0.92;
+}
+
+/* Layer 3: Midground slate-teal brass festival pillars + rani-magenta & saffron silk drapes */
 .palace-layer--pillars {
-  transform: translate3d(calc(var(--px) * -16px), calc(var(--py) * -7px), 0);
+  transform: translate3d(calc(var(--px) * -19px), calc(var(--py) * -8px), 0);
 }
 
 .palace-pillar {
@@ -156,23 +176,21 @@ body {
   transform: scaleX(-1);
 }
 
-/* Layer 3: Upper scalloped bronze arch & cascading marigold / jasmine / magenta garlands */
-.palace-layer--garlands {
-  transform: translate3d(calc(var(--px) * -22px), calc(var(--py) * -10px), 0);
-  transform-origin: center top;
-  animation: garlandSway 9.5s ease-in-out infinite alternate;
+/* Layer 4: Rigid carved bronze lotus dome arch canopy (stays rock-steady above pillars) */
+.palace-layer--arch {
+  transform: translate3d(calc(var(--px) * -24px), calc(var(--py) * -10px), 0);
 }
 
-.palace-garlands-img {
+.palace-arch-img {
   position: absolute;
-  top: -12px;
+  top: -10px;
   left: 50%;
   transform: translateX(-50%);
-  width: min(108vw, 1800px);
+  width: min(106vw, 1780px);
   min-width: 100vw;
   height: auto;
-  filter: drop-shadow(0 12px 24px rgba(0, 0, 0, 0.58));
-  opacity: 0.96;
+  filter: drop-shadow(0 14px 26px rgba(0, 0, 0, 0.68));
+  opacity: 0.98;
 }
 
 /* Layer 4: Foreground flanking royal bronze elephants holding brass diyas */
@@ -243,6 +261,7 @@ body.in-game .palace-layer--throne {
 
 body.in-game .palace-layer--pillars,
 body.in-game .palace-layer--garlands,
+body.in-game .palace-layer--arch,
 body.in-game .palace-layer--elephants {
   opacity: 0.42;
   filter: brightness(0.72) blur(0.8px);
@@ -257,7 +276,8 @@ body.in-game .palace-veil {
 @media (max-width: 760px) {
   .palace-pillar { max-width: 30vw; opacity: 0.72; }
   .palace-elephant-wrap { width: 132px; opacity: 0.82; }
-  .palace-garlands-img { width: 132vw; }
+  .palace-garlands-img { width: 126vw; }
+  .palace-arch-img { width: 132vw; }
 }
 
 @media (prefers-reduced-motion: reduce) {
