@@ -394,7 +394,9 @@ class DarbarApp {
 
   render() {
     if (!this.root) return;
-    if (this.room?.inGame && this.game) {
+    const inGame = Boolean(this.room?.inGame && this.game);
+    document.body.classList.toggle("in-game", inGame);
+    if (inGame) {
       this.table.render(this.root, { room: this.room, state: this.game });
     } else {
       this.lobby.render(this.root, {

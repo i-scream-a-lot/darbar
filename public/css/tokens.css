@@ -8,8 +8,8 @@
   --bg-sanctum: #151021;
   --bg-plinth: #1d162c;
   --bg-velvet: #241932;
-  --bg-glass: rgba(21, 16, 33, 0.84);
-  --bg-glass-strong: rgba(16, 11, 26, 0.94);
+  --bg-glass: rgba(18, 11, 28, 0.72);
+  --bg-glass-strong: rgba(13, 8, 22, 0.88);
 
   --gold-pale: #fef3c7;
   --gold-bright: #f5b942;
@@ -73,21 +73,61 @@ body {
   padding: 0;
   min-height: 100%;
   background-color: var(--bg-void);
-  background-image:
-    radial-gradient(ellipse 75% 55% at 50% -10%, rgba(168, 85, 247, 0.16), transparent 62%),
-    radial-gradient(ellipse 65% 50% at 85% 95%, rgba(217, 155, 38, 0.13), transparent 58%),
-    radial-gradient(ellipse 55% 45% at 15% 85%, rgba(16, 185, 129, 0.09), transparent 55%),
-    repeating-linear-gradient(
-      45deg,
-      rgba(245, 185, 66, 0.015) 0px,
-      rgba(245, 185, 66, 0.015) 1px,
-      transparent 1px,
-      transparent 28px
-    );
   color: var(--ivory);
   font-family: var(--font-sans);
   overflow-x: hidden;
   -webkit-font-smoothing: antialiased;
+}
+
+/* Full-bleed Painted Mughal Diwan-i-Khas Palace Hall Backdrop */
+.palace-bg {
+  position: fixed;
+  inset: -16px;
+  z-index: -2;
+  background-image: url("/assets/bg/darbar-hall.jpg");
+  background-size: cover;
+  background-position: center 40%;
+  background-repeat: no-repeat;
+  transform-origin: center 42%;
+  animation: palaceBreathe 36s ease-in-out infinite alternate;
+  filter: saturate(1.08) contrast(1.04);
+  pointer-events: none;
+}
+
+/* Atmospheric twilight & candlelit contrast veil (richer in lobby, deeper during gameplay) */
+.palace-veil {
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background:
+    radial-gradient(ellipse 68% 58% at 50% 34%, rgba(245, 185, 66, 0.14) 0%, rgba(16, 9, 24, 0.34) 55%, rgba(8, 5, 14, 0.82) 100%),
+    linear-gradient(180deg, rgba(10, 6, 18, 0.42) 0%, rgba(10, 6, 18, 0.22) 34%, rgba(10, 6, 18, 0.62) 72%, rgba(8, 5, 14, 0.88) 100%);
+  transition: opacity 0.6s ease, background 0.6s ease;
+}
+
+/* Warm pulsing glow centered over the hanging brass chandelier */
+.palace-veil::before {
+  content: "";
+  position: absolute;
+  left: 50%;
+  top: 24%;
+  width: 52vw;
+  height: 44vh;
+  transform: translate(-50%, -50%);
+  background: radial-gradient(circle, rgba(251, 191, 36, 0.2), rgba(217, 119, 6, 0.06) 45%, transparent 72%);
+  pointer-events: none;
+  animation: chandelierGlow 5.5s ease-in-out infinite;
+}
+
+body.in-game .palace-veil {
+  background:
+    radial-gradient(ellipse 72% 62% at 50% 48%, rgba(18, 10, 26, 0.5) 0%, rgba(11, 7, 18, 0.68) 62%, rgba(6, 4, 12, 0.88) 100%),
+    linear-gradient(180deg, rgba(10, 6, 18, 0.58) 0%, rgba(10, 6, 18, 0.44) 48%, rgba(8, 5, 14, 0.78) 100%);
+}
+
+body.in-game .palace-bg {
+  filter: saturate(1.02) brightness(0.76) blur(1px);
 }
 
 button,
