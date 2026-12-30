@@ -1,6 +1,6 @@
 # Darbar (दरबार) — Physical Kit Visual Bill of Materials
 
-> **Note:** These 8 studio product mockups (`1200×800` PNG) were rendered from Darbar's real card portraits, House Colors ([`public/js/cardRenderer.js`](../public/js/cardRenderer.js#L25-L32)), and palette as concept mockups for a physical board game edition. Test-scan the QR card and complete CMYK / 300 DPI / `3 mm` bleed prepress checks before factory printing.
+> **Note:** These 8 studio product mockups (`1200×800` PNG) were rendered from Darbar's real card portraits, House Colors ([`public/js/cardRenderer.js`](../public/js/cardRenderer.js#L25-L32)), and palette as concept mockups for a physical board game edition. Test-scan the QR card and complete CMYK / 300 DPI / `3 mm` bleed prepress checks before factory printing. See also the [Royal Packaging & Box Design](./BOX_DESIGN.md).
 
 | Visualization | Component | Exact Qty | Why Darbar Specifically Needs It |
 | --- | --- | --- | --- |
