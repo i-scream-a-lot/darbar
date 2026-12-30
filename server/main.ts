@@ -523,7 +523,7 @@ if (import.meta.main) {
 
   try {
     Deno.addSignalListener("SIGINT", () => {
-      console.log("\n[server] Shutting down Sovereign Court...");
+      console.log("\n[server] Shutting down Darbar...");
       roomManager.destroy();
       void server.shutdown();
     });

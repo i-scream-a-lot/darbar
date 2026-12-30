@@ -1,13 +1,13 @@
 /**
- * COUP: SOVEREIGN COURT — Resilient WebSocket Network Client
+ * DARBAR (दरबार) — Resilient WebSocket Network Client
  * Pure ES Module (zero external dependencies)
  *
- * Uses `sessionStorage` (`coup_client_id`) intentionally so:
+ * Uses `sessionStorage` (`darbar_client_id`) intentionally so:
  *  - Refreshing a tab seamlessly restores your seat & match state
  *  - Opening a 2nd tab on the same machine gets an independent human `clientId`
  */
 
-const CLIENT_ID_STORAGE_KEY = "coup_client_id";
+const CLIENT_ID_STORAGE_KEY = "darbar_client_id";
 const MAX_QUEUE_SIZE = 64;
 const BASE_RECONNECT_MS = 600;
 const MAX_RECONNECT_MS = 10000;
@@ -220,7 +220,7 @@ export class NetworkClient {
   }
 
   /**
-   * Opens (or re-opens) the WebSocket connection to the Sovereign Court server.
+   * Opens (or re-opens) the WebSocket connection to the Darbar server.
    * @param {string} [playerName]
    * @param {string | null} [sessionToken]
    */
@@ -437,12 +437,12 @@ export class NetworkClient {
   }
 
   /**
-   * Creates a new Coup match room.
+   * Creates a new Darbar match room.
    * @param {string} playerName
    * @param {object} [config] - Partial<MatchConfig>
    */
   createRoom(playerName, config = undefined) {
-    const cleanName = (playerName || this.playerName || "Sovereign").trim();
+    const cleanName = (playerName || this.playerName || "Samrat").trim();
     this.playerName = cleanName;
     const msg = { type: "create_room", playerName: cleanName };
     if (config && typeof config === "object") {
@@ -452,7 +452,7 @@ export class NetworkClient {
   }
 
   /**
-   * Joins an existing room by code (e.g., `COUP-7X4K` or `7X4K`).
+   * Joins an existing room by code (e.g., `DARBAR-7X4K` or `7X4K`).
    * @param {string} roomCode
    * @param {string} playerName
    * @param {number} [preferredSeatIndex]
@@ -524,8 +524,9 @@ export class NetworkClient {
   }
 
   /**
-   * Dispatches a gameplay command (`draft_pick`, `declare_action`, `challenge`,
-   * `block`, `pass`, `choose_influence_loss`, `choose_exchange`).
+   * Dispatches a gameplay command (`declare_action`, `challenge`, `block`,
+   * `pass`, `maarkaat_discard`, `maarkaat_claim_absent`, `balidhaan_escape`,
+   * `choose_influence_loss`, `choose_exchange`).
    * @param {object} command - GameCommand
    */
   sendCommand(command) {

@@ -216,13 +216,13 @@ Deno.test("AccountStore: registration validation, case-insensitive uniqueness, s
   const reg1 = await store.register({
     username: "  Lady_Vex-1  ",
     password: "pass",
-    displayName: "  \u0000\u0007Lady Vex of the High Sovereign Court\u007f  ",
+    displayName: "  \u0000\u0007Rani Meera of the Grand Darbar Court\u007f  ",
     avatarId: 99,
   });
   assert(reg1.ok && reg1.sessionToken && reg1.profile, "Expected valid reg1");
   assertEquals(reg1.sessionToken.length, 64, "32-byte hex session token");
   assertEquals(reg1.profile.username, "Lady_Vex-1");
-  assertEquals(reg1.profile.displayName, "Lady Vex of the High S");
+  assertEquals(reg1.profile.displayName, "Rani Meera of the Gran");
   assertEquals(reg1.profile.displayName.length, 22);
   assertEquals(reg1.profile.avatarId, 5, "avatarId clamped to 5");
   assertEquals(reg1.profile.level, 1);
@@ -250,7 +250,7 @@ Deno.test("AccountStore: registration validation, case-insensitive uniqueness, s
 });
 
 Deno.test("AccountStore: login, session tokens, logout, profile updates & PBKDF2 salt uniqueness", async () => {
-  const tmpDir = Deno.makeTempDirSync({ prefix: "coup-accounts-crypto-" });
+  const tmpDir = Deno.makeTempDirSync({ prefix: "darbar-accounts-crypto-" });
   const filePath = `${tmpDir}/accounts.json`;
 
   try {
@@ -413,7 +413,7 @@ Deno.test("AccountStore: level curve thresholds and court rank titles", () => {
 // ---------------------------------------------------------------------------
 
 Deno.test("AccountStore: atomic JSON persistence reloads accounts, sessions, stats, achievements & idempotency", async () => {
-  const tmpDir = Deno.makeTempDirSync({ prefix: "coup-accounts-persist-" });
+  const tmpDir = Deno.makeTempDirSync({ prefix: "darbar-accounts-persist-" });
   const nestedDir = `${tmpDir}/nested/state`;
   const filePath = `${nestedDir}/accounts.json`;
 
@@ -458,7 +458,7 @@ Deno.test("AccountStore: atomic JSON persistence reloads accounts, sessions, sta
         },
         {
           id: "b1",
-          name: "Lord Valerio",
+          name: "Raja Vikram",
           kind: "bot",
           botDifficulty: "expert",
           liveCards: 0,

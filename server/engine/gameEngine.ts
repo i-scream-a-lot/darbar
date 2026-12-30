@@ -205,7 +205,7 @@ function fail(error: string): CommandResult {
 function formatLossReason(reason: InfluenceLossReason): string {
   switch (reason) {
     case "hathya":
-      return "Hathya (Coup)";
+      return "Hathya";
     case "vadh":
       return "Vadh (Assassination)";
     case "maarkaat_purge":

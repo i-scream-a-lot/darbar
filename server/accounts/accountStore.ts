@@ -139,7 +139,7 @@ export const ACHIEVEMENT_DEFS: readonly AchievementDefinition[] = [
   {
     id: "first_blood",
     title: "First Blood",
-    description: "Win your first match in the Sovereign Court.",
+    description: "Win your first match in the Darbar.",
     icon: "crown",
     progressTarget: 1,
     getProgress: (stats, unlocked) =>
@@ -233,7 +233,7 @@ export const ACHIEVEMENT_DEFS: readonly AchievementDefinition[] = [
   {
     id: "court_veteran",
     title: "Veteran of the Court",
-    description: "Complete 10 matches in the Sovereign Court.",
+    description: "Complete 10 matches in the Darbar.",
     icon: "laurel",
     progressTarget: 10,
     getProgress: (stats, unlocked) =>

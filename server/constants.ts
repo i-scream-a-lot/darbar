@@ -114,7 +114,7 @@ export const ACTION_DEFS: Record<ActionType, ActionDefinition> = {
   hathya: {
     type: "hathya",
     label: "Hathya",
-    shortLabel: "Pay 8 · Eliminate (Coup)",
+    shortLabel: "Pay 8 · Eliminate",
     cost: HATHYA_COST,
     requiresTarget: true,
     claimedRole: null,

@@ -140,8 +140,6 @@ export function normalizeRoomCode(raw: string): string {
   const trimmed = String(raw ?? "").trim().toUpperCase();
   const withoutPrefix = trimmed.startsWith("DARBAR-")
     ? trimmed.slice(7)
-    : trimmed.startsWith("COUP-")
-    ? trimmed.slice(5)
     : trimmed;
   return withoutPrefix.replace(/[^A-Z0-9]/g, "");
 }

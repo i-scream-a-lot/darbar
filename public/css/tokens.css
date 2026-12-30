@@ -1,172 +1,57 @@
 /* ==========================================================================
-   COUP: SOVEREIGN COURT — Design Tokens & Luxury Primitives
-   Theme: Dystopian Neo-Renaissance Italian City-State Council Table
+   DARBAR (दरबार) — Royal Court Design Tokens
+   Sandstone Obsidian · Burnished Saffron-Gold · Peacock Teal · Ruby · Ivory
    ========================================================================== */
 
 :root {
-  /* --- Surface & Velvet Obsidian Palette --- */
-  --bg-void: #05070b;
-  --bg-obsidian: #080b10;
-  --bg-surface: #0f141d;
-  --bg-elevated: #151c28;
-  --bg-elevated-hover: #1b2434;
-  --bg-panel: rgba(15, 20, 29, 0.88);
-  --bg-panel-solid: #101620;
-  --bg-glass: rgba(18, 25, 36, 0.72);
-  --bg-glass-strong: rgba(12, 17, 25, 0.92);
+  --bg-void: #0d0914;
+  --bg-sanctum: #151021;
+  --bg-plinth: #1d162c;
+  --bg-velvet: #241932;
+  --bg-glass: rgba(21, 16, 33, 0.84);
+  --bg-glass-strong: rgba(16, 11, 26, 0.94);
 
-  /* Obsidian-emerald velvet council table felt */
-  --felt-center: #0e241f;
-  --felt-mid: #091815;
-  --felt-edge: #060b10;
+  --gold-pale: #fef3c7;
+  --gold-bright: #f5b942;
+  --gold-main: #d99b26;
+  --gold-deep: #92540c;
+  --gold-line: rgba(245, 185, 66, 0.28);
+  --gold-line-strong: rgba(245, 185, 66, 0.56);
 
-  /* --- Burnished Antique Gold --- */
-  --gold-50: #fdf8e8;
-  --gold-100: #f9ebc2;
-  --gold-200: #f3d98b;
-  --gold-300: #e6c360;
-  --gold-400: #d4af37;
-  --gold-500: #b89226;
-  --gold-600: #8b6914;
-  --gold-700: #5c440c;
-  --gold-glow: rgba(212, 175, 55, 0.36);
-  --gold-glow-strong: rgba(243, 217, 139, 0.55);
-  --gold-border: rgba(212, 175, 55, 0.28);
-  --gold-border-soft: rgba(212, 175, 55, 0.16);
-  --gold-border-strong: rgba(243, 217, 139, 0.62);
-  --gold-gradient: linear-gradient(135deg, #f3d98b 0%, #d4af37 48%, #8b6914 100%);
-  --gold-gradient-vertical: linear-gradient(180deg, #f3d98b 0%, #d4af37 52%, #9a7419 100%);
-  --gold-shimmer: linear-gradient(115deg, #9a7419 0%, #d4af37 32%, #f9ebc2 50%, #d4af37 68%, #8b6914 100%);
+  --ivory: #faf3e0;
+  --sand-muted: #c2b29a;
+  --sand-dim: #8b7b6b;
 
-  /* --- Typography Ink Palette --- */
-  --text-ivory: #f4efe6;
-  --text-primary: #f4efe6;
-  --text-parchment: #a9a295;
-  --text-secondary: #a9a295;
-  --text-muted: #726c62;
-  --text-dim: #504c45;
-  --text-inverse: #090b10;
+  /* Darbar Role Accents */
+  --role-yuvaraj: #a855f7;
+  --role-yuvaraj-deep: #3b0764;
+  --role-senapati: #ef4444;
+  --role-senapati-deep: #4c0519;
+  --role-jasoos: #10b981;
+  --role-jasoos-deep: #022c22;
+  --role-mantri: #3b82f6;
+  --role-mantri-deep: #172554;
+  --role-tahsildar: #f59e0b;
+  --role-tahsildar-deep: #451a03;
+  --role-vetal: #94a3b8;
+  --role-vetal-deep: #0f172a;
 
-  /* --- Semantic / Intrigue Accents --- */
-  --crimson: #dc2626;
-  --crimson-bright: #ef4444;
-  --crimson-soft: #fca5a5;
-  --crimson-deep: #5c1014;
-  --crimson-glow: rgba(220, 38, 38, 0.45);
+  --danger: #f43f5e;
+  --success: #34d399;
+  --warn: #fbbf24;
 
-  --emerald: #10b981;
-  --emerald-bright: #34d399;
-  --emerald-deep: #064e3b;
-  --emerald-glow: rgba(16, 185, 129, 0.38);
+  --font-display: "Cinzel Decorative", "Marcellus", Georgia, serif;
+  --font-serif: "Marcellus", Georgia, serif;
+  --font-deva: "Noto Sans Devanagari", "Plus Jakarta Sans", sans-serif;
+  --font-sans: "Plus Jakarta Sans", system-ui, -apple-system, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, monospace;
 
-  --cobalt: #3b82f6;
-  --cobalt-glow: rgba(59, 130, 246, 0.38);
-
-  --amber: #f59e0b;
-  --amber-glow: rgba(245, 158, 11, 0.38);
-
-  --danger: var(--crimson);
-  --success: var(--emerald);
-  --warning: var(--amber);
-
-  /* --- Role Color Identity (Matched to Painted Portraits) --- */
-  --role-duke: #9333ea;
-  --role-duke-bright: #c084fc;
-  --role-duke-deep: #3b0764;
-  --role-duke-glow: rgba(168, 85, 247, 0.45);
-
-  --role-assassin: #dc2626;
-  --role-assassin-bright: #f87171;
-  --role-assassin-deep: #1e293b;
-  --role-assassin-glow: rgba(220, 38, 38, 0.45);
-
-  --role-captain: #2563eb;
-  --role-captain-bright: #60a5fa;
-  --role-captain-deep: #172554;
-  --role-captain-glow: rgba(56, 189, 248, 0.45);
-
-  --role-ambassador: #059669;
-  --role-ambassador-bright: #34d399;
-  --role-ambassador-deep: #064e3b;
-  --role-ambassador-glow: rgba(52, 211, 153, 0.45);
-
-  --role-contessa: #e11d48;
-  --role-contessa-bright: #fb7185;
-  --role-contessa-deep: #4c0519;
-  --role-contessa-glow: rgba(251, 113, 133, 0.45);
-
-  /* --- Typography Families --- */
-  --font-display: 'Cinzel', 'Didot', 'Palatino Linotype', Georgia, serif;
-  --font-serif: 'Cormorant Garamond', Georgia, serif;
-  --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
-  --font-mono: 'JetBrains Mono', ui-monospace, monospace;
-
-  /* --- Type Scale --- */
-  --text-2xs: 0.6875rem; /* 11px */
-  --text-xs: 0.75rem;    /* 12px */
-  --text-sm: 0.875rem;   /* 14px */
-  --text-md: 1rem;       /* 16px */
-  --text-lg: 1.1875rem;  /* 19px */
-  --text-xl: 1.5rem;     /* 24px */
-  --text-2xl: 2rem;      /* 32px */
-  --text-3xl: 2.75rem;   /* 44px */
-
-  /* --- Spacing Scale --- */
-  --space-1: 4px;
-  --space-2: 8px;
-  --space-3: 12px;
-  --space-4: 16px;
-  --space-5: 20px;
-  --space-6: 24px;
-  --space-8: 32px;
-  --space-10: 40px;
-  --space-12: 48px;
-  --space-16: 64px;
-
-  /* --- Border Radii --- */
-  --radius-xs: 4px;
-  --radius-sm: 6px;
-  --radius-md: 10px;
-  --radius-lg: 14px;
-  --radius-xl: 20px;
-  --radius-pill: 9999px;
-
-  /* --- Shadows & Elevation --- */
-  --shadow-sm: 0 2px 8px rgba(0, 0, 0, 0.42);
-  --shadow-md: 0 8px 24px rgba(0, 0, 0, 0.56);
-  --shadow-lg: 0 16px 44px rgba(0, 0, 0, 0.68);
-  --shadow-xl: 0 24px 64px rgba(0, 0, 0, 0.78);
-  --shadow-card: 0 14px 32px rgba(0, 0, 0, 0.72), 0 3px 8px rgba(0, 0, 0, 0.5);
-  --shadow-gold-glow: 0 0 20px rgba(212, 175, 55, 0.28), 0 0 6px rgba(243, 217, 139, 0.2);
-  --shadow-crimson-glow: 0 0 22px rgba(220, 38, 38, 0.4), 0 0 6px rgba(239, 68, 68, 0.25);
-  --shadow-inset-gold: inset 0 1px 0 rgba(243, 217, 139, 0.18), inset 0 -1px 0 rgba(0, 0, 0, 0.45);
-
-  /* --- Motion & Easing --- */
-  --ease-smooth: cubic-bezier(0.4, 0, 0.2, 1);
-  --ease-out-expo: cubic-bezier(0.16, 1, 0.3, 1);
-  --ease-card-flip: cubic-bezier(0.22, 1, 0.36, 1);
-  --ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
-  --dur-fast: 140ms;
-  --dur-base: 240ms;
-  --dur-slow: 420ms;
-  --dur-flip: 650ms;
-
-  /* --- Z-Index Layers --- */
-  --z-base: 1;
-  --z-table: 10;
-  --z-seats: 20;
-  --z-hand: 30;
-  --z-hud: 40;
-  --z-drawer: 60;
-  --z-fx: 80;
-  --z-modal: 100;
-  --z-curtain: 120;
-  --z-toast: 140;
+  --shadow-deep: 0 22px 55px rgba(0, 0, 0, 0.65);
+  --shadow-gold: 0 0 26px rgba(245, 185, 66, 0.24);
+  --radius-sm: 10px;
+  --radius-md: 16px;
+  --radius-lg: 24px;
 }
-
-/* ==========================================================================
-   Global Reset & Base Typography
-   ========================================================================== */
 
 *,
 *::before,
@@ -174,426 +59,53 @@
   box-sizing: border-box;
 }
 
-html {
-  font-size: 16px;
-  color-scheme: dark;
-  -webkit-text-size-adjust: 100%;
-}
-
+html,
 body {
   margin: 0;
-  min-height: 100vh;
-  background-color: var(--bg-obsidian);
+  padding: 0;
+  min-height: 100%;
+  background-color: var(--bg-void);
   background-image:
-    radial-gradient(ellipse 80% 60% at 50% 0%, rgba(212, 175, 55, 0.06) 0%, transparent 65%),
-    radial-gradient(ellipse 90% 80% at 50% 100%, rgba(14, 36, 31, 0.45) 0%, var(--bg-obsidian) 70%);
-  color: var(--text-ivory);
+    radial-gradient(ellipse 75% 55% at 50% -10%, rgba(168, 85, 247, 0.16), transparent 62%),
+    radial-gradient(ellipse 65% 50% at 85% 95%, rgba(217, 155, 38, 0.13), transparent 58%),
+    radial-gradient(ellipse 55% 45% at 15% 85%, rgba(16, 185, 129, 0.09), transparent 55%),
+    repeating-linear-gradient(
+      45deg,
+      rgba(245, 185, 66, 0.015) 0px,
+      rgba(245, 185, 66, 0.015) 1px,
+      transparent 1px,
+      transparent 28px
+    );
+  color: var(--ivory);
   font-family: var(--font-sans);
-  font-size: var(--text-sm);
-  line-height: 1.5;
-  -webkit-font-smoothing: antialiased;
-  -moz-osx-font-smoothing: grayscale;
   overflow-x: hidden;
-}
-
-h1, h2, h3, h4, h5, h6 {
-  margin: 0;
-  font-family: var(--font-display);
-  font-weight: 600;
-  letter-spacing: 0.04em;
-  color: var(--text-ivory);
-  line-height: 1.2;
-}
-
-p {
-  margin: 0;
+  -webkit-font-smoothing: antialiased;
 }
 
 button,
 input,
-select,
-textarea {
-  font: inherit;
+select {
+  font-family: inherit;
   color: inherit;
 }
 
 button {
-  background: none;
-  border: none;
-  padding: 0;
   cursor: pointer;
 }
 
-img,
-svg {
-  display: block;
-  max-width: 100%;
-}
-
-::selection {
-  background: rgba(212, 175, 55, 0.34);
-  color: var(--gold-50);
-}
-
-:focus-visible {
-  outline: 2px solid var(--gold-200);
-  outline-offset: 2px;
-}
-
-/* ==========================================================================
-   Custom Thin Gilded Scrollbars
-   ========================================================================== */
-
-* {
-  scrollbar-width: thin;
-  scrollbar-color: rgba(212, 175, 55, 0.36) rgba(8, 11, 16, 0.4);
-}
-
-*::-webkit-scrollbar {
-  width: 6px;
-  height: 6px;
-}
-
-*::-webkit-scrollbar-track {
-  background: rgba(8, 11, 16, 0.45);
-  border-radius: var(--radius-pill);
-}
-
-*::-webkit-scrollbar-thumb {
-  background: linear-gradient(180deg, rgba(243, 217, 139, 0.48), rgba(139, 105, 20, 0.62));
-  border-radius: var(--radius-pill);
-  border: 1px solid rgba(8, 11, 16, 0.6);
-}
-
-*::-webkit-scrollbar-thumb:hover {
-  background: linear-gradient(180deg, rgba(243, 217, 139, 0.78), rgba(212, 175, 55, 0.85));
-}
-
-/* ==========================================================================
-   Reusable Luxury Button Primitives
-   ========================================================================== */
-
-.btn {
-  position: relative;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: var(--space-2);
-  min-height: 38px;
-  padding: 0.55rem 1.15rem;
-  border-radius: var(--radius-md);
-  font-family: var(--font-display);
-  font-size: 0.8125rem;
-  font-weight: 600;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  text-decoration: none;
-  white-space: nowrap;
-  user-select: none;
-  border: 1px solid var(--gold-border);
-  background: linear-gradient(180deg, rgba(27, 36, 52, 0.92) 0%, rgba(15, 20, 29, 0.96) 100%);
-  color: var(--text-ivory);
-  box-shadow: var(--shadow-sm), var(--shadow-inset-gold);
-  transition:
-    transform var(--dur-fast) var(--ease-smooth),
-    box-shadow var(--dur-base) var(--ease-smooth),
-    border-color var(--dur-base) var(--ease-smooth),
-    background var(--dur-base) var(--ease-smooth),
-    color var(--dur-fast) var(--ease-smooth),
-    opacity var(--dur-fast) var(--ease-smooth);
-  overflow: hidden;
-}
-
-.btn::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  background: linear-gradient(
-    115deg,
-    transparent 20%,
-    rgba(255, 248, 224, 0.14) 50%,
-    transparent 80%
-  );
-  transform: translateX(-130%);
-  transition: transform 0.55s var(--ease-out-expo);
-  pointer-events: none;
-}
-
-.btn:hover:not(:disabled) {
-  border-color: var(--gold-border-strong);
-  transform: translateY(-1px);
-  box-shadow: var(--shadow-md), 0 0 16px rgba(212, 175, 55, 0.18);
-}
-
-.btn:hover:not(:disabled)::after {
-  transform: translateX(130%);
-}
-
-.btn:active:not(:disabled) {
-  transform: translateY(0) scale(0.985);
-}
-
-.btn:disabled,
-.btn[aria-disabled="true"] {
-  opacity: 0.42;
+button:disabled {
   cursor: not-allowed;
-  filter: saturate(0.55);
-  box-shadow: none;
+  opacity: 0.42;
 }
 
-/* Primary Burnished Gold Button */
-.btn-gold {
-  background: var(--gold-gradient);
-  border-color: var(--gold-200);
-  color: var(--text-inverse);
-  font-weight: 700;
-  text-shadow: 0 1px 0 rgba(255, 248, 220, 0.35);
-  box-shadow:
-    0 6px 20px rgba(139, 105, 20, 0.45),
-    0 0 14px rgba(212, 175, 55, 0.25),
-    inset 0 1px 0 rgba(255, 250, 232, 0.65);
-}
-
-.btn-gold:hover:not(:disabled) {
-  background: linear-gradient(135deg, #f9ebc2 0%, #e6c360 46%, #b89226 100%);
-  border-color: var(--gold-50);
-  color: #05070b;
-  box-shadow:
-    0 8px 26px rgba(212, 175, 55, 0.52),
-    0 0 22px rgba(243, 217, 139, 0.36),
-    inset 0 1px 0 rgba(255, 255, 255, 0.8);
-}
-
-/* Venetian Crimson Danger / Challenge / Coup Button */
-.btn-crimson {
-  background: linear-gradient(145deg, #b91c1c 0%, #881322 52%, #590b15 100%);
-  border-color: rgba(248, 113, 113, 0.55);
-  color: var(--text-ivory);
-  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.55);
-  box-shadow:
-    0 6px 20px rgba(127, 29, 29, 0.52),
-    inset 0 1px 0 rgba(252, 165, 165, 0.26);
-}
-
-.btn-crimson:hover:not(:disabled) {
-  background: linear-gradient(145deg, #dc2626 0%, #9f1239 55%, #700d1c 100%);
-  border-color: rgba(254, 202, 202, 0.78);
-  box-shadow:
-    0 8px 26px rgba(220, 38, 38, 0.54),
-    0 0 20px rgba(220, 38, 38, 0.34),
-    inset 0 1px 0 rgba(255, 228, 230, 0.35);
-}
-
-/* Translucent Obsidian Ghost Button */
-.btn-ghost {
-  background: rgba(15, 20, 29, 0.5);
-  border-color: rgba(212, 175, 55, 0.22);
-  color: var(--text-parchment);
-  box-shadow: none;
-  backdrop-filter: blur(8px);
-}
-
-.btn-ghost:hover:not(:disabled) {
-  background: rgba(27, 36, 52, 0.8);
-  border-color: rgba(243, 217, 139, 0.48);
-  color: var(--text-ivory);
-  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.35);
-}
-
-/* Emerald Accent Button (Pass / Allow / Shield Confirm) */
-.btn-emerald {
-  background: linear-gradient(145deg, #059669 0%, #047857 55%, #064e3b 100%);
-  border-color: rgba(52, 211, 153, 0.52);
-  color: var(--text-ivory);
-  box-shadow:
-    0 6px 18px rgba(6, 78, 59, 0.48),
-    inset 0 1px 0 rgba(167, 243, 208, 0.25);
-}
-
-.btn-emerald:hover:not(:disabled) {
-  background: linear-gradient(145deg, #10b981 0%, #059669 55%, #065f46 100%);
-  border-color: rgba(167, 243, 208, 0.78);
-  box-shadow: 0 8px 24px rgba(16, 185, 129, 0.42);
-}
-
-/* Size & Layout Modifiers */
-.btn-sm {
-  min-height: 30px;
-  padding: 0.35rem 0.78rem;
-  font-size: 0.72rem;
-  border-radius: var(--radius-sm);
-}
-
-.btn-lg {
-  min-height: 46px;
-  padding: 0.75rem 1.65rem;
-  font-size: 0.92rem;
-  border-radius: var(--radius-lg);
-}
-
-.btn-icon {
-  min-height: 36px;
-  width: 36px;
-  padding: 0;
-  border-radius: var(--radius-md);
-}
-
-.btn-block {
-  width: 100%;
-}
-
-/* ==========================================================================
-   Badges & Pills
-   ========================================================================== */
-
-.badge {
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  padding: 2px 8px;
-  border-radius: var(--radius-xs);
-  font-family: var(--font-mono);
-  font-size: 0.6875rem;
-  font-weight: 600;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-  line-height: 1.4;
-  border: 1px solid rgba(212, 175, 55, 0.28);
-  background: rgba(21, 28, 40, 0.85);
-  color: var(--text-ivory);
-  white-space: nowrap;
-}
-
-.badge-gold {
-  background: rgba(212, 175, 55, 0.16);
-  border-color: rgba(243, 217, 139, 0.5);
-  color: var(--gold-200);
-}
-
-.badge-crimson {
-  background: rgba(220, 38, 38, 0.18);
-  border-color: rgba(248, 113, 113, 0.48);
-  color: #fca5a5;
-}
-
-.badge-emerald {
-  background: rgba(16, 185, 129, 0.16);
-  border-color: rgba(52, 211, 153, 0.45);
-  color: #6ee7b7;
-}
-
-.badge-cobalt {
-  background: rgba(37, 99, 235, 0.18);
-  border-color: rgba(96, 165, 250, 0.45);
-  color: #93c5fd;
-}
-
-.badge-muted {
-  background: rgba(114, 108, 98, 0.14);
-  border-color: rgba(169, 162, 149, 0.22);
-  color: var(--text-parchment);
-}
-
-/* Role-colored badges */
-.badge-duke {
-  background: rgba(147, 51, 234, 0.2);
-  border-color: rgba(192, 132, 252, 0.5);
-  color: #e9d5ff;
-}
-
-.badge-assassin {
-  background: rgba(220, 38, 38, 0.2);
-  border-color: rgba(248, 113, 113, 0.5);
-  color: #fecaca;
-}
-
-.badge-captain {
-  background: rgba(37, 99, 235, 0.2);
-  border-color: rgba(96, 165, 250, 0.5);
-  color: #bfdbfe;
-}
-
-.badge-ambassador {
-  background: rgba(5, 150, 105, 0.2);
-  border-color: rgba(52, 211, 153, 0.5);
-  color: #a7f3d0;
-}
-
-.badge-contessa {
-  background: rgba(225, 29, 72, 0.2);
-  border-color: rgba(251, 113, 133, 0.5);
-  color: #fecdd3;
-}
-
-.pill {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  padding: 4px 12px;
-  border-radius: var(--radius-pill);
-  font-family: var(--font-sans);
-  font-size: 0.75rem;
-  font-weight: 500;
-  letter-spacing: 0.02em;
-  border: 1px solid var(--gold-border-soft);
-  background: rgba(15, 20, 29, 0.8);
-  color: var(--text-ivory);
-  backdrop-filter: blur(8px);
-  white-space: nowrap;
-}
-
-.pill-gold {
-  background: rgba(212, 175, 55, 0.14);
-  border-color: rgba(243, 217, 139, 0.45);
-  color: var(--gold-200);
-}
-
-.pill-crimson {
-  background: rgba(220, 38, 38, 0.16);
-  border-color: rgba(248, 113, 113, 0.48);
-  color: #fecaca;
-}
-
-.pill-emerald {
-  background: rgba(16, 185, 129, 0.14);
-  border-color: rgba(52, 211, 153, 0.44);
-  color: #a7f3d0;
-}
-
-.pill-dot {
+::-webkit-scrollbar {
   width: 7px;
   height: 7px;
-  border-radius: 50%;
-  background: currentColor;
-  box-shadow: 0 0 8px currentColor;
-  flex-shrink: 0;
 }
-
-/* Decorative Gold Filigree Divider */
-.divider-gold {
-  height: 1px;
-  width: 100%;
-  border: none;
-  background: linear-gradient(
-    90deg,
-    transparent 0%,
-    rgba(212, 175, 55, 0.45) 30%,
-    rgba(243, 217, 139, 0.72) 50%,
-    rgba(212, 175, 55, 0.45) 70%,
-    transparent 100%
-  );
-  margin: var(--space-3) 0;
+::-webkit-scrollbar-track {
+  background: rgba(13, 9, 20, 0.6);
 }
-
-/* Visually hidden for screen readers */
-.sr-only {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  padding: 0;
-  margin: -1px;
-  overflow: hidden;
-  clip: rect(0, 0, 0, 0);
-  white-space: nowrap;
-  border: 0;
+::-webkit-scrollbar-thumb {
+  background: rgba(245, 185, 66, 0.35);
+  border-radius: 99px;
 }

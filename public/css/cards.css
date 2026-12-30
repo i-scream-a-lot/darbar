@@ -1,844 +1,284 @@
 /* ==========================================================================
-   COUP: SOVEREIGN COURT — Museum-Grade 3D Collectible Cards
+   DARBAR — Bespoke Jharokha Arch Cards, Zari Foil & Flip Physics
    ========================================================================== */
 
-/* --- Card Root & Responsive Size Tokens (3 : 4.26 portrait ratio) --- */
-.coup-card {
-  --card-w: 138px;
-  --card-h: 196px;
-  --card-radius: 11px;
-  --card-inset: 5px;
-
-  /* Role color defaults (burnished gold fallback) */
-  --card-accent: var(--gold-400, #d4af37);
-  --card-bright: var(--gold-200, #f3d98b);
-  --card-deep: #151c28;
-  --card-glow: rgba(212, 175, 55, 0.42);
-
-  /* Live 3D tilt & specular glare variables (driven by cardRenderer.js) */
+.d-card {
+  --card-accent: var(--gold-main);
+  --card-deep: var(--bg-plinth);
   --tilt-x: 0deg;
   --tilt-y: 0deg;
-  --glare-x: 50%;
-  --glare-y: 50%;
-  --glare-opacity: 0;
+  --sheen-x: 50%;
+  --sheen-y: 50%;
 
   position: relative;
-  display: inline-block;
-  width: var(--card-w);
-  height: var(--card-h);
+  width: 118px;
+  height: 174px;
   perspective: 1100px;
   flex-shrink: 0;
   user-select: none;
-  -webkit-user-select: none;
-  -webkit-tap-highlight-color: transparent;
-  transition: transform 0.28s var(--ease-out-expo, cubic-bezier(0.16, 1, 0.3, 1));
+  transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1), filter 0.28s ease;
 }
 
-/* Size Variants */
-.coup-card--xs {
-  --card-w: 56px;
-  --card-h: 80px;
-  --card-radius: 6px;
-  --card-inset: 3px;
+.d-card--lg {
+  width: 162px;
+  height: 238px;
 }
 
-.coup-card--sm {
-  --card-w: 76px;
-  --card-h: 108px;
-  --card-radius: 8px;
-  --card-inset: 4px;
+.d-card--sm {
+  width: 78px;
+  height: 116px;
 }
 
-.coup-card--md {
-  --card-w: 138px;
-  --card-h: 196px;
-  --card-radius: 11px;
-  --card-inset: 5px;
+.d-card--xs {
+  width: 58px;
+  height: 86px;
 }
 
-.coup-card--lg {
-  --card-w: 166px;
-  --card-h: 236px;
-  --card-radius: 13px;
-  --card-inset: 6px;
+.d-card--yuvaraj { --card-accent: var(--role-yuvaraj); --card-deep: var(--role-yuvaraj-deep); }
+.d-card--senapati { --card-accent: var(--role-senapati); --card-deep: var(--role-senapati-deep); }
+.d-card--jasoos { --card-accent: var(--role-jasoos); --card-deep: var(--role-jasoos-deep); }
+.d-card--mantri { --card-accent: var(--role-mantri); --card-deep: var(--role-mantri-deep); }
+.d-card--tahsildar { --card-accent: var(--role-tahsildar); --card-deep: var(--role-tahsildar-deep); }
+.d-card--vetal { --card-accent: var(--role-vetal); --card-deep: var(--role-vetal-deep); }
+
+.d-card--interactive {
+  cursor: pointer;
+}
+.d-card--interactive:hover {
+  transform: translateY(-7px) scale(1.03);
+  z-index: 6;
+}
+.d-card--selected {
+  transform: translateY(-10px) scale(1.05);
+  filter: drop-shadow(0 0 18px var(--gold-bright));
+  z-index: 8;
 }
 
-.coup-card--xl {
-  --card-w: 220px;
-  --card-h: 312px;
-  --card-radius: 15px;
-  --card-inset: 7px;
-}
-
-/* --- Role Theme Bindings (supports both data-role & modifier classes) --- */
-.coup-card[data-role="Duke"],
-.coup-card--duke {
-  --card-accent: var(--role-duke, #9333ea);
-  --card-bright: var(--role-duke-bright, #c084fc);
-  --card-deep: var(--role-duke-deep, #3b0764);
-  --card-glow: var(--role-duke-glow, rgba(168, 85, 247, 0.45));
-}
-
-.coup-card[data-role="Assassin"],
-.coup-card--assassin {
-  --card-accent: var(--role-assassin, #dc2626);
-  --card-bright: var(--role-assassin-bright, #f87171);
-  --card-deep: var(--role-assassin-deep, #1e293b);
-  --card-glow: var(--role-assassin-glow, rgba(220, 38, 38, 0.45));
-}
-
-.coup-card[data-role="Captain"],
-.coup-card--captain {
-  --card-accent: var(--role-captain, #2563eb);
-  --card-bright: var(--role-captain-bright, #60a5fa);
-  --card-deep: var(--role-captain-deep, #172554);
-  --card-glow: var(--role-captain-glow, rgba(56, 189, 248, 0.45));
-}
-
-.coup-card[data-role="Ambassador"],
-.coup-card--ambassador {
-  --card-accent: var(--role-ambassador, #059669);
-  --card-bright: var(--role-ambassador-bright, #34d399);
-  --card-deep: var(--role-ambassador-deep, #064e3b);
-  --card-glow: var(--role-ambassador-glow, rgba(52, 211, 153, 0.45));
-}
-
-.coup-card[data-role="Contessa"],
-.coup-card--contessa {
-  --card-accent: var(--role-contessa, #e11d48);
-  --card-bright: var(--role-contessa-bright, #fb7185);
-  --card-deep: var(--role-contessa-deep, #4c0519);
-  --card-glow: var(--role-contessa-glow, rgba(251, 113, 133, 0.45));
-}
-
-/* ==========================================================================
-   True 3D Flip & Tilt Container
-   ========================================================================== */
-
-.coup-card__inner {
+.d-card__inner {
   position: relative;
   width: 100%;
   height: 100%;
   transform-style: preserve-3d;
-  -webkit-transform-style: preserve-3d;
   transform: rotateX(var(--tilt-x)) rotateY(var(--tilt-y));
-  transition: transform 0.65s cubic-bezier(0.22, 1, 0.36, 1);
-  border-radius: var(--card-radius);
-  will-change: transform;
+  transition: transform 0.68s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
-.coup-card.is-facedown .coup-card__inner {
+.d-card.is-facedown .d-card__inner {
   transform: rotateX(var(--tilt-x)) rotateY(calc(180deg + var(--tilt-y)));
 }
 
-/* Responsive low-latency tracking while actively pointer-tilting */
-.coup-card.is-tilting .coup-card__inner {
-  transition: transform 0.08s linear;
-}
-
-/* --- Shared Face Geometry --- */
-.coup-card__face {
+.d-card__face {
   position: absolute;
   inset: 0;
-  border-radius: var(--card-radius);
-  overflow: hidden;
   backface-visibility: hidden;
-  -webkit-backface-visibility: hidden;
+  border-radius: 16px 16px 12px 12px;
+  overflow: hidden;
+  border: 2px solid color-mix(in srgb, var(--card-accent) 75%, var(--gold-bright) 25%);
   box-shadow:
-    0 12px 28px rgba(0, 0, 0, 0.68),
-    0 3px 8px rgba(0, 0, 0, 0.48);
+    0 14px 32px rgba(0, 0, 0, 0.62),
+    inset 0 0 0 1px rgba(254, 243, 199, 0.25);
+  background: var(--bg-sanctum);
 }
 
-/* ==========================================================================
-   Card Back Face (Bespoke Filigree Crown Artwork)
-   ========================================================================== */
-
-.coup-card__face--back {
-  transform: rotateY(180deg);
-  background: #0b0e14;
-  border: 1.5px solid rgba(212, 175, 55, 0.56);
-  box-shadow:
-    0 12px 26px rgba(0, 0, 0, 0.68),
-    inset 0 0 0 1px rgba(243, 217, 139, 0.22);
-}
-
-.coup-card__back-art {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  object-position: center;
-  display: block;
-  pointer-events: none;
-}
-
-/* Subtle metallic rim & woven linen specular sheen */
-.coup-card__face--back::after {
+/* Ornate Jharokha pointed arch overlay inside card face */
+.d-card__face--front::before {
   content: "";
   position: absolute;
-  inset: 0;
-  border-radius: inherit;
-  background:
-    linear-gradient(
-      135deg,
-      rgba(249, 235, 194, 0.16) 0%,
-      transparent 34%,
-      transparent 68%,
-      rgba(212, 175, 55, 0.12) 100%
-    );
-  box-shadow:
-    inset 0 1px 1px rgba(255, 248, 220, 0.28),
-    inset 0 -1px 2px rgba(0, 0, 0, 0.6);
-  pointer-events: none;
-  z-index: 2;
-}
-
-/* ==========================================================================
-   Card Front Face (Neo-Renaissance Portrait Frame)
-   ========================================================================== */
-
-.coup-card__face--front {
-  background: radial-gradient(circle at 50% 25%, var(--card-deep), #080b10 85%);
-  border: 1.5px solid color-mix(in srgb, var(--card-accent) 42%, #d4af37 58%);
-  box-shadow:
-    0 14px 32px rgba(0, 0, 0, 0.72),
-    0 0 0 1px rgba(5, 7, 11, 0.85),
-    inset 0 1px 0 rgba(255, 248, 224, 0.34),
-    inset 0 0 0 1px rgba(212, 175, 55, 0.26);
-}
-
-/* Full-bleed painted portrait */
-.coup-card__art {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  object-position: center 16%;
-  display: block;
-  pointer-events: none;
-  transition: transform 0.42s var(--ease-out-expo, cubic-bezier(0.16, 1, 0.3, 1)), filter 0.35s ease;
-  z-index: 1;
-}
-
-/* Atmospheric top & rich lower vignette so portrait & text both shine */
-.coup-card__vignette {
-  position: absolute;
-  inset: 0;
-  z-index: 2;
-  pointer-events: none;
-  background:
-    linear-gradient(
-      180deg,
-      rgba(5, 7, 11, 0.46) 0%,
-      rgba(5, 7, 11, 0.04) 24%,
-      rgba(5, 7, 11, 0) 48%,
-      color-mix(in srgb, var(--card-deep) 45%, rgba(8, 11, 16, 0.76)) 72%,
-      rgba(6, 9, 14, 0.96) 100%
-    ),
-    radial-gradient(
-      ellipse 88% 72% at 50% 34%,
-      transparent 52%,
-      rgba(5, 7, 11, 0.5) 100%
-    );
-}
-
-/* Double Inner Gold Filigree Hairline Border */
-.coup-card__frame {
-  position: absolute;
-  inset: var(--card-inset);
-  border-radius: calc(var(--card-radius) - 3px);
-  border: 1px solid rgba(243, 217, 139, 0.44);
-  box-shadow: inset 0 0 12px rgba(0, 0, 0, 0.32);
+  inset: 4px;
+  border-radius: 12px 12px 9px 9px;
+  border: 1px solid rgba(254, 243, 199, 0.34);
   pointer-events: none;
   z-index: 3;
 }
 
-.coup-card__frame::after {
-  content: "";
+/* Dynamic Zari-Gold foil sheen */
+.d-card__foil {
   position: absolute;
-  inset: 2px;
-  border-radius: calc(var(--card-radius) - 5px);
-  border: 1px solid color-mix(in srgb, var(--card-accent) 32%, rgba(212, 175, 55, 0.22));
-}
-
-/* --- Top Header Band (Emblem Badge + Subtle Corner Seal) --- */
-.coup-card__header {
-  position: absolute;
-  top: calc(var(--card-inset) + 4px);
-  left: calc(var(--card-inset) + 4px);
-  right: calc(var(--card-inset) + 4px);
-  display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: 4px;
+  inset: 0;
   z-index: 4;
   pointer-events: none;
-}
-
-.coup-card__emblem {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: 30px;
-  height: 30px;
-  border-radius: 50%;
+  opacity: 0;
   background: radial-gradient(
-    circle at 32% 28%,
-    color-mix(in srgb, var(--card-accent) 44%, #1a2130 56%) 0%,
-    rgba(8, 11, 16, 0.94) 80%
+    circle at var(--sheen-x) var(--sheen-y),
+    rgba(254, 243, 199, 0.42),
+    color-mix(in srgb, var(--card-accent) 26%, transparent) 32%,
+    transparent 65%
   );
-  border: 1.5px solid rgba(243, 217, 139, 0.78);
-  color: var(--gold-100, #f9ebc2);
-  box-shadow:
-    0 3px 10px rgba(0, 0, 0, 0.7),
-    0 0 10px var(--card-glow),
-    inset 0 1px 1px rgba(255, 250, 232, 0.35);
-  flex-shrink: 0;
+  mix-blend-mode: screen;
+  transition: opacity 0.25s ease;
 }
 
-.coup-card__emblem svg {
-  width: 62%;
-  height: 62%;
-  filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.8));
-}
-
-.coup-card__tag {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  padding: 2px 6px;
-  border-radius: 999px;
-  background: rgba(8, 11, 16, 0.78);
-  border: 1px solid rgba(243, 217, 139, 0.42);
-  color: var(--gold-200, #f3d98b);
-  font-family: var(--font-mono, monospace);
-  font-size: 9px;
-  font-weight: 700;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  line-height: 1.2;
-  backdrop-filter: blur(4px);
-  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.6);
-}
-
-/* --- Lower Graphic Plate (Name + Crisp Action/Block Lines) --- */
-.coup-card__plate {
-  position: absolute;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  z-index: 4;
-  padding: 8px 9px 9px;
-  background: linear-gradient(
-    180deg,
-    rgba(9, 13, 20, 0.76) 0%,
-    rgba(8, 11, 16, 0.94) 55%,
-    rgba(6, 9, 14, 0.98) 100%
-  );
-  backdrop-filter: blur(6px);
-  -webkit-backdrop-filter: blur(6px);
-  border-top: 1.5px solid var(--card-accent);
-  box-shadow:
-    0 -8px 18px rgba(0, 0, 0, 0.55),
-    inset 0 1px 0 rgba(255, 255, 255, 0.12);
-  text-align: center;
-  pointer-events: none;
-}
-
-/* Centered gilded diamond clasp ornament on the plate hairline */
-.coup-card__plate::before {
-  content: "";
-  position: absolute;
-  top: -4.5px;
-  left: 50%;
-  width: 7px;
-  height: 7px;
-  transform: translateX(-50%) rotate(45deg);
-  background: linear-gradient(135deg, #fdf8e8 0%, #d4af37 55%, #8b6914 100%);
-  border: 1px solid rgba(8, 11, 16, 0.85);
-  box-shadow: 0 0 8px var(--card-glow);
-}
-
-.coup-card__title {
-  font-family: var(--font-display, 'Cinzel', Georgia, serif);
-  font-size: 12px;
-  font-weight: 700;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-  color: var(--text-ivory, #f4efe6);
-  text-shadow:
-    0 1px 3px rgba(0, 0, 0, 0.95),
-    0 0 12px var(--card-glow);
-  line-height: 1.15;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-.coup-card__epithet {
-  display: none;
-  margin-top: 2px;
-  font-family: var(--font-serif, 'Cormorant Garamond', Georgia, serif);
-  font-style: italic;
-  font-size: 12px;
-  letter-spacing: 0.03em;
-  color: var(--gold-200, #f3d98b);
+.d-card:hover .d-card__foil {
   opacity: 0.9;
 }
 
-.coup-card__abilities {
-  margin-top: 5px;
-  padding-top: 5px;
-  border-top: 1px solid rgba(212, 175, 55, 0.22);
-  display: flex;
-  flex-direction: column;
-  gap: 2.5px;
-}
-
-.coup-card__ability {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 4px;
-  font-family: var(--font-sans, sans-serif);
-  font-size: 9px;
-  font-weight: 600;
-  letter-spacing: 0.045em;
-  text-transform: uppercase;
-  line-height: 1.22;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-.coup-card__ability--action {
-  color: var(--gold-100, #f9ebc2);
-}
-
-.coup-card__ability--block {
-  color: var(--card-bright, #e2e8f0);
-}
-
-.coup-card__ability.is-none {
-  color: rgba(169, 162, 149, 0.52);
-  font-weight: 500;
-}
-
-.coup-card__ability-glyph {
-  font-size: 0.95em;
-  line-height: 1;
-  flex-shrink: 0;
-}
-
-/* ==========================================================================
-   Size-Specific Scaling (Zero Clutter on XS/SM, Museum Richness on LG/XL)
-   ========================================================================== */
-
-/* XS: 56px x 80px — 5-6p opponent compact cards */
-.coup-card--xs .coup-card__frame::after {
-  display: none;
-}
-
-.coup-card--xs .coup-card__header {
-  top: 4px;
-  left: 4px;
-  right: 4px;
-}
-
-.coup-card--xs .coup-card__emblem {
-  width: 17px;
-  height: 17px;
-  border-width: 1px;
-}
-
-.coup-card--xs .coup-card__tag,
-.coup-card--xs .coup-card__abilities,
-.coup-card--xs .coup-card__plate::before {
-  display: none;
-}
-
-.coup-card--xs .coup-card__plate {
-  padding: 3px 2px 4px;
-  border-top-width: 1px;
-}
-
-.coup-card--xs .coup-card__title {
-  font-size: 6.2px;
-  letter-spacing: 0.01em;
-}
-
-/* SM: 76px x 108px — 2-4p opponent cards & court deck stack */
-.coup-card--sm .coup-card__header {
-  top: 6px;
-  left: 6px;
-  right: 6px;
-}
-
-.coup-card--sm .coup-card__emblem {
-  width: 21px;
-  height: 21px;
-  border-width: 1px;
-}
-
-.coup-card--sm .coup-card__tag,
-.coup-card--sm .coup-card__abilities {
-  display: none;
-}
-
-.coup-card--sm .coup-card__plate {
-  padding: 5px 4px 5px;
-}
-
-.coup-card--sm .coup-card__plate::before {
-  top: -3.5px;
-  width: 5px;
-  height: 5px;
-}
-
-.coup-card--sm .coup-card__title {
-  font-size: 7.8px;
-  letter-spacing: 0.025em;
-}
-
-/* MD: 138px x 196px — exchange / discard / draft selection modals */
-.coup-card--md .coup-card__emblem {
-  width: 28px;
-  height: 28px;
-}
-
-.coup-card--md .coup-card__title {
-  font-size: 11.5px;
-  letter-spacing: 0.05em;
-}
-
-.coup-card--md .coup-card__ability {
-  font-size: 8.5px;
-}
-
-/* LG: 166px x 236px — player's main hand cards */
-.coup-card--lg .coup-card__emblem {
-  width: 34px;
-  height: 34px;
-}
-
-.coup-card--lg .coup-card__tag {
-  padding: 3px 7px;
-  font-size: 9.5px;
-}
-
-.coup-card--lg .coup-card__plate {
-  padding: 10px 10px 11px;
-}
-
-.coup-card--lg .coup-card__title {
-  font-size: 13.5px;
-  letter-spacing: 0.06em;
-}
-
-.coup-card--lg .coup-card__abilities {
-  margin-top: 6px;
-  padding-top: 6px;
-  gap: 3px;
-}
-
-.coup-card--lg .coup-card__ability {
-  font-size: 10px;
-}
-
-/* XL: 220px x 312px — Card Gallery & Rulebook Showcase */
-.coup-card--xl .coup-card__emblem {
-  width: 42px;
-  height: 42px;
-  border-width: 2px;
-}
-
-.coup-card--xl .coup-card__tag {
-  padding: 4px 9px;
-  font-size: 10.5px;
-}
-
-.coup-card--xl .coup-card__plate {
-  padding: 13px 14px 15px;
-  border-top-width: 2px;
-}
-
-.coup-card--xl .coup-card__plate::before {
-  top: -5.5px;
-  width: 9px;
-  height: 9px;
-}
-
-.coup-card--xl .coup-card__title {
-  font-size: 16.5px;
-  letter-spacing: 0.07em;
-}
-
-.coup-card--xl .coup-card__epithet {
+.d-card__art {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
   display: block;
+  transition: transform 0.5s ease, filter 0.35s ease;
 }
 
-.coup-card--xl .coup-card__abilities {
-  margin-top: 8px;
-  padding-top: 8px;
-  gap: 5px;
-}
-
-.coup-card--xl .coup-card__ability {
-  font-size: 11.5px;
-}
-
-/* ==========================================================================
-   Holographic Specular Foil Glare Overlay
-   ========================================================================== */
-
-.coup-card__glare {
-  position: absolute;
-  inset: 0;
-  border-radius: inherit;
-  z-index: 6;
-  pointer-events: none;
-  opacity: var(--glare-opacity, 0);
-  transition: opacity 0.28s ease;
-  background:
-    radial-gradient(
-      circle 125% at var(--glare-x) var(--glare-y),
-      rgba(255, 250, 228, 0.44) 0%,
-      rgba(243, 217, 139, 0.18) 26%,
-      color-mix(in srgb, var(--card-accent) 14%, transparent) 48%,
-      transparent 70%
-    );
-  mix-blend-mode: soft-light;
-}
-
-.coup-card__glare::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  border-radius: inherit;
-  background: linear-gradient(
-    125deg,
-    transparent 20%,
-    rgba(255, 248, 220, 0.18) 46%,
-    rgba(243, 217, 139, 0.1) 52%,
-    transparent 74%
-  );
-  background-position: var(--glare-x) var(--glare-y);
-  background-size: 200% 200%;
-  mix-blend-mode: screen;
-  opacity: 0.7;
-}
-
-/* ==========================================================================
-   Interactive & Gameplay States
-   ========================================================================== */
-
-/* Selectable (Discard, Exchange, 2P Draft) */
-.coup-card.is-selectable {
-  cursor: pointer;
-}
-
-.coup-card.is-selectable:hover {
-  transform: translateY(-8px) scale(1.03);
-  z-index: 5;
-}
-
-.coup-card.is-selectable:hover .coup-card__face--front,
-.coup-card.is-selectable:hover .coup-card__face--back {
-  border-color: var(--gold-200, #f3d98b);
-  box-shadow:
-    0 18px 36px rgba(0, 0, 0, 0.75),
-    0 0 22px rgba(212, 175, 55, 0.44),
-    0 0 0 1px rgba(243, 217, 139, 0.55);
-}
-
-.coup-card.is-selectable:hover .coup-card__art {
+.d-card:hover .d-card__art {
   transform: scale(1.045);
 }
 
-.coup-card.is-selectable:focus-visible {
-  outline: none;
-  transform: translateY(-6px);
-}
-
-.coup-card.is-selectable:focus-visible .coup-card__face {
-  box-shadow:
-    0 0 0 2.5px var(--gold-200, #f3d98b),
-    0 0 24px rgba(243, 217, 139, 0.55);
-}
-
-/* Selected State (Bright Burnished-Gold Halo + Checkmark Seal) */
-.coup-card.is-selected {
-  transform: translateY(-11px) scale(1.04);
-  z-index: 6;
-}
-
-.coup-card.is-selected .coup-card__face--front,
-.coup-card.is-selected .coup-card__face--back {
-  border-color: var(--gold-100, #f9ebc2);
-  box-shadow:
-    0 20px 42px rgba(0, 0, 0, 0.78),
-    0 0 0 2px var(--gold-200, #f3d98b),
-    0 0 28px rgba(243, 217, 139, 0.62),
-    inset 0 0 18px rgba(243, 217, 139, 0.22);
-}
-
-.coup-card__check {
+.d-card__scrim {
   position: absolute;
-  top: -8px;
-  right: -8px;
-  z-index: 9;
+  inset: 0;
+  background: linear-gradient(
+    to top,
+    rgba(9, 6, 15, 0.95) 0%,
+    rgba(9, 6, 15, 0.58) 32%,
+    transparent 60%,
+    color-mix(in srgb, var(--card-deep) 45%, transparent) 100%
+  );
+  z-index: 1;
+}
+
+.d-card__crest {
+  position: absolute;
+  top: 7px;
+  left: 7px;
   width: 26px;
   height: 26px;
   border-radius: 50%;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  background: linear-gradient(135deg, #fdf8e8 0%, #d4af37 52%, #8b6914 100%);
-  color: #090b10;
-  border: 2px solid #080b10;
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.65), 0 0 14px rgba(243, 217, 139, 0.7);
-  opacity: 0;
-  transform: scale(0.4);
-  pointer-events: none;
-  transition:
-    opacity 0.22s ease,
-    transform 0.32s var(--ease-spring, cubic-bezier(0.34, 1.56, 0.64, 1));
+  display: grid;
+  place-items: center;
+  color: var(--gold-pale);
+  background: radial-gradient(circle at 30% 30%, var(--card-accent), var(--card-deep));
+  border: 1px solid rgba(254, 243, 199, 0.55);
+  box-shadow: 0 4px 10px rgba(0, 0, 0, 0.55);
+  z-index: 5;
 }
 
-.coup-card.is-selected .coup-card__check {
-  opacity: 1;
-  transform: scale(1);
+.d-card--sm .d-card__crest,
+.d-card--xs .d-card__crest {
+  width: 18px;
+  height: 18px;
+  top: 4px;
+  left: 4px;
 }
 
-/* Eliminated / Exiled Influence Card (Unmistakably Dead at a Glance) */
-.coup-card.is-eliminated .coup-card__art {
-  filter: grayscale(0.76) sepia(0.34) contrast(1.08) brightness(0.58);
-}
-
-.coup-card.is-eliminated .coup-card__face--front {
-  border-color: rgba(185, 28, 28, 0.65);
-  box-shadow:
-    0 8px 20px rgba(0, 0, 0, 0.65),
-    inset 0 0 24px rgba(127, 29, 29, 0.45);
-}
-
-.coup-card.is-eliminated .coup-card__plate {
-  border-top-color: rgba(185, 28, 28, 0.75);
-  opacity: 0.88;
-}
-
-.coup-card.is-eliminated .coup-card__emblem {
-  filter: saturate(0.35) brightness(0.75);
-}
-
-.coup-card__exiled-ribbon {
+.d-card__copies {
   position: absolute;
-  left: -24%;
-  right: -24%;
-  top: 44%;
-  z-index: 7;
-  transform: translateY(-50%) rotate(-19deg);
-  padding: 4px 0;
-  text-align: center;
-  background: linear-gradient(
-    90deg,
-    rgba(69, 10, 10, 0.94) 0%,
-    rgba(153, 27, 27, 0.96) 25%,
-    rgba(185, 28, 28, 0.98) 50%,
-    rgba(153, 27, 27, 0.96) 75%,
-    rgba(69, 10, 10, 0.94) 100%
-  );
-  border-top: 1.5px solid rgba(243, 217, 139, 0.65);
-  border-bottom: 1.5px solid rgba(243, 217, 139, 0.65);
-  box-shadow:
-    0 4px 14px rgba(0, 0, 0, 0.78),
-    inset 0 0 8px rgba(0, 0, 0, 0.4);
-  font-family: var(--font-display, 'Cinzel', Georgia, serif);
-  font-size: 11px;
+  top: 7px;
+  right: 7px;
+  padding: 2px 6px;
+  border-radius: 99px;
+  font-family: var(--font-mono);
+  font-size: 9px;
   font-weight: 700;
-  letter-spacing: 0.24em;
+  color: var(--gold-pale);
+  background: rgba(13, 9, 20, 0.8);
+  border: 1px solid color-mix(in srgb, var(--card-accent) 60%, transparent);
+  z-index: 5;
+}
+
+.d-card__meta {
+  position: absolute;
+  left: 8px;
+  right: 8px;
+  bottom: 8px;
+  z-index: 5;
+  text-align: center;
+}
+
+.d-card__title {
+  font-family: var(--font-serif);
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  color: var(--gold-pale);
+  text-shadow: 0 2px 6px rgba(0, 0, 0, 0.9);
+}
+
+.d-card--lg .d-card__title {
+  font-size: 17px;
+}
+
+.d-card--sm .d-card__title {
+  font-size: 9px;
+}
+
+.d-card--xs .d-card__title {
+  font-size: 8px;
+}
+
+.d-card__tag {
+  margin-top: 2px;
+  display: inline-block;
+  padding: 1px 6px;
+  border-radius: 99px;
+  font-size: 8.5px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
   text-transform: uppercase;
-  color: #fdf2f2;
-  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.9);
-  pointer-events: none;
+  color: var(--gold-pale);
+  background: color-mix(in srgb, var(--card-accent) 38%, rgba(10, 7, 16, 0.85));
+  border: 1px solid color-mix(in srgb, var(--card-accent) 65%, transparent);
+}
+
+.d-card--sm .d-card__tag,
+.d-card--xs .d-card__tag,
+.d-card--xs .d-card__copies {
   display: none;
 }
 
-.coup-card.is-eliminated .coup-card__exiled-ribbon {
+/* Card Back — Embossed Mughal Mandala */
+.d-card__face--back {
+  transform: rotateY(180deg);
+  border-color: var(--gold-line-strong);
+}
+
+.d-card__face--back img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
   display: block;
 }
 
-.coup-card--xs .coup-card__exiled-ribbon {
-  padding: 1.5px 0;
-  font-size: 6.5px;
-  letter-spacing: 0.14em;
-  border-top-width: 1px;
-  border-bottom-width: 1px;
+/* Exiled / Shahi Muhar Stamp */
+.d-card.is-exiled .d-card__art {
+  filter: grayscale(0.88) brightness(0.45) contrast(1.1);
 }
 
-.coup-card--sm .coup-card__exiled-ribbon {
-  padding: 2px 0;
-  font-size: 8px;
-  letter-spacing: 0.18em;
-}
-
-.coup-card--lg .coup-card__exiled-ribbon {
-  padding: 5px 0;
-  font-size: 13px;
-  letter-spacing: 0.28em;
-}
-
-.coup-card--xl .coup-card__exiled-ribbon {
-  padding: 6px 0;
-  font-size: 15px;
-  letter-spacing: 0.3em;
-}
-
-/* Actively Claiming / Proving a Role */
-.coup-card.is-claiming .coup-card__face--front,
-.coup-card.is-claiming .coup-card__face--back {
-  border-color: var(--card-bright, #f3d98b);
-  animation: proofHalo 1.5s ease-in-out infinite;
-}
-
-/* Court Deck Layered Thickness Utility */
-.coup-card--deck-stack::before,
-.coup-card--deck-stack::after {
-  content: "";
+.d-card__seal {
   position: absolute;
   inset: 0;
-  border-radius: var(--card-radius);
-  background: linear-gradient(180deg, #1b1710 0%, #0d0f15 100%);
-  border: 1px solid rgba(212, 175, 55, 0.36);
+  z-index: 6;
+  display: grid;
+  place-items: center;
   pointer-events: none;
 }
 
-.coup-card--deck-stack::before {
-  transform: translate(3px, 4px);
-  z-index: -1;
+.d-card__seal-stamp {
+  padding: 4px 10px;
+  border: 2px solid #f43f5e;
+  border-radius: 6px;
+  color: #fecdd3;
+  background: rgba(76, 5, 25, 0.82);
+  font-family: var(--font-serif);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  transform: rotate(-14deg);
+  box-shadow: 0 0 18px rgba(244, 63, 94, 0.45);
+  animation: shahiMuharStamp 0.42s cubic-bezier(0.16, 1, 0.3, 1);
 }
 
-.coup-card--deck-stack::after {
-  transform: translate(6px, 8px);
-  z-index: -2;
-  box-shadow: 0 12px 24px rgba(0, 0, 0, 0.72);
+.d-card--sm .d-card__seal-stamp,
+.d-card--xs .d-card__seal-stamp {
+  font-size: 7.5px;
+  padding: 2px 5px;
 }
 
-/* Fallback subtle styling when role is unknown / hidden card */
-.coup-card--unknown .coup-card__face--front {
-  background: radial-gradient(circle at 50% 40%, #1b2230, #080b10);
-}
-
-/* Reduced Motion Respect */
-@media (prefers-reduced-motion: reduce) {
-  .coup-card__inner {
-    transition-duration: 0.25s;
-  }
-
-  .coup-card.is-claiming .coup-card__face--front,
-  .coup-card.is-claiming .coup-card__face--back {
-    animation: none;
-  }
+/* Vetal Ethereal Aura */
+.d-card--vetal .d-card__face--front {
+  box-shadow:
+    0 14px 32px rgba(0, 0, 0, 0.72),
+    0 0 22px rgba(148, 163, 184, 0.28),
+    inset 0 0 0 1px rgba(226, 232, 240, 0.4);
 }
