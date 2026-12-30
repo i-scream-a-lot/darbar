@@ -1,5 +1,6 @@
 /**
- * DARBAR (दरबार) — Interactive Council Table, All 11 Actions, Clockwise Multi-Step Prompts & Side Drawer
+ * DARBAR (दरबार) — Lively Grand Oval Royal-Court Table, Action Spotlight,
+ * Live Challenge/Counteraction Countdown Timer, Audio Controls & Drawer
  */
 
 import {
@@ -9,6 +10,7 @@ import {
   HOUSE_CRESTS,
   ROLE_CATALOG,
   createCardElement,
+  getCoinSvg,
   getRoleEmblemSvg,
 } from "./cardRenderer.js";
 import { escapeHtml } from "./animations.js";
@@ -48,6 +50,18 @@ function nameOf(state, id) {
   return state.players.find((p) => p.id === id)?.name || "Court";
 }
 
+function isTimedResponsePhase(phase) {
+  return (
+    phase === "AWAITING_ACTION_RESPONSE" ||
+    phase === "AWAITING_BLOCK" ||
+    phase === "AWAITING_BLOCK_CHALLENGE" ||
+    phase === "LOOT_TABLE_RESPONSE" ||
+    phase === "MAARKAAT_RESPONSE" ||
+    phase === "MAARKAAT_CHALLENGE_DECISION" ||
+    phase === "BALIDHAAN_ESCAPE"
+  );
+}
+
 function buildStatusText(state) {
   const pa = state.pendingAction;
   switch (state.phase) {
@@ -55,38 +69,38 @@ function buildStatusText(state) {
       return `Turn ${state.turnNumber}: <strong>${escapeHtml(nameOf(state, state.currentTurnPlayerId))}</strong> to act.`;
     case "AWAITING_ACTION_RESPONSE":
       return pa
-        ? `<strong>${escapeHtml(nameOf(state, pa.actorId))}</strong> declared <strong>${escapeHtml(ACTION_CATALOG[pa.type]?.label || pa.type)}</strong>${pa.targetId ? ` against <strong>${escapeHtml(nameOf(state, pa.targetId))}</strong>` : ""}${pa.purgedRole ? ` (purging <strong>${escapeHtml(pa.purgedRole)}</strong>)` : ""}.`
+        ? `<strong>${escapeHtml(nameOf(state, pa.actorId))}</strong> claims <strong>${escapeHtml(ACTION_CATALOG[pa.type]?.label || pa.type)}</strong>${pa.targetId ? ` on <strong>${escapeHtml(nameOf(state, pa.targetId))}</strong>` : ""}${pa.purgedRole ? ` (purge <strong>${escapeHtml(pa.purgedRole)}</strong>)` : ""}.`
         : "Awaiting response…";
     case "AWAITING_BLOCK":
       return pa
-        ? `Block window for <strong>${escapeHtml(ACTION_CATALOG[pa.type]?.label || pa.type)}</strong> by <strong>${escapeHtml(nameOf(state, pa.actorId))}</strong>.`
+        ? `Block window: <strong>${escapeHtml(ACTION_CATALOG[pa.type]?.label || pa.type)}</strong> by <strong>${escapeHtml(nameOf(state, pa.actorId))}</strong>.`
         : "Block window open.";
     case "AWAITING_BLOCK_CHALLENGE":
       return pa
-        ? `<strong>${escapeHtml(nameOf(state, pa.blockerId))}</strong> claims <strong>${pa.blockRoleCount === 2 ? `2× ${pa.blockRole}` : pa.blockRole}</strong> to block ${escapeHtml(ACTION_CATALOG[pa.type]?.label || pa.type)}.`
+        ? `<strong>${escapeHtml(nameOf(state, pa.blockerId))}</strong> blocks with <strong>${pa.blockRoleCount === 2 ? `2× ${pa.blockRole}` : pa.blockRole}</strong>!`
         : "Block challenge open.";
     case "LOOT_TABLE_RESPONSE":
       return pa
-        ? `Table Loot: <strong>${escapeHtml(nameOf(state, pa.queuePlayerIds[pa.queueIndex]))}</strong> may pay 1 coin or escape with any named pair.`
+        ? `Table Loot: <strong>${escapeHtml(nameOf(state, pa.queuePlayerIds[pa.queueIndex]))}</strong> to pay 1 or escape with a pair.`
         : "Table Loot resolving.";
     case "MAARKAAT_RESPONSE":
       return pa
-        ? `MaarKaat (${escapeHtml(pa.purgedRole)}): <strong>${escapeHtml(nameOf(state, pa.queuePlayerIds[pa.queueIndex]))}</strong> must discard ${escapeHtml(pa.purgedRole)} or claim absence.`
+        ? `MaarKaat (${escapeHtml(pa.purgedRole)}): <strong>${escapeHtml(nameOf(state, pa.queuePlayerIds[pa.queueIndex]))}</strong> discards or claims absent.`
         : "MaarKaat resolving.";
     case "MAARKAAT_CHALLENGE_DECISION":
       return pa
-        ? `<strong>${escapeHtml(nameOf(state, pa.maarkaatDefenderId))}</strong> claims NO ${escapeHtml(pa.purgedRole)}. <strong>${escapeHtml(nameOf(state, pa.actorId))}</strong> decides whether to challenge!`
+        ? `<strong>${escapeHtml(nameOf(state, pa.maarkaatDefenderId))}</strong> claims NO ${escapeHtml(pa.purgedRole)}. Challenge?`
         : "Vetal challenge open.";
     case "BALIDHAAN_ESCAPE":
       return pa
-        ? `Balidhaan: <strong>${escapeHtml(nameOf(state, pa.queuePlayerIds[pa.queueIndex]))}</strong> may pay <strong>5 coins</strong> to escape or lose 1 Influence.`
+        ? `Balidhaan: <strong>${escapeHtml(nameOf(state, pa.queuePlayerIds[pa.queueIndex]))}</strong> may pay 5 to escape!`
         : "Balidhaan resolving.";
     case "CHOOSING_INFLUENCE_LOSS":
-      return `<strong>${escapeHtml(nameOf(state, state.pendingLoss?.playerId))}</strong> is choosing an Influence to exile.`;
+      return `<strong>${escapeHtml(nameOf(state, state.pendingLoss?.playerId))}</strong> is exiling an Influence.`;
     case "CHOOSING_EXCHANGE":
       return `<strong>${escapeHtml(nameOf(state, state.pendingExchange?.playerId))}</strong> is performing Adal-Badal.`;
     case "GAME_OVER":
-      return `<strong>${escapeHtml(nameOf(state, state.winnerId))}</strong> wins: <em>"Hoon main Samrat."</em>`;
+      return `<strong>${escapeHtml(nameOf(state, state.winnerId))}</strong>: <em>"Hoon main Samrat."</em>`;
     default:
       return "Darbar in progress.";
   }
@@ -107,21 +121,24 @@ export class TableView {
       ? state.players.find((p) => p.id === state.viewerPlayerId)
       : null;
     const isSpectator = room.config.playMode === "spectator";
+    const timerSec = room.config.responseTimerSec || 0;
 
-    // HUD
+    // TOP HUD
     const hud = document.createElement("header");
     hud.className = "table-hud";
     hud.innerHTML = `
       <div class="table-hud__group">
-        <span class="brand-mark__title" style="font-size:20px;">DARBAR</span>
+        <span class="brand-mark__title" style="font-size:19px;">DARBAR</span>
         <span class="brand-mark__deva">दरबार</span>
         <span class="badge">${escapeHtml(PHASE_LABEL[state.phase] || state.phase)}</span>
         <span class="badge ${state.hasVetal ? "badge--vetal" : ""}">${state.hasVetal ? "21 Cards · Vetal" : "20 Cards"}</span>
         <span class="badge mono">Room ${escapeHtml(room.roomCode)}</span>
+        ${timerSec > 0 ? `<span class="badge mono">⏱ ${timerSec}s</span>` : ""}
       </div>
       <div class="table-hud__group">
         ${isSpectator ? this._spectatorControlsHtml(room) : ""}
-        <button class="btn btn--sm btn--ghost" id="btn-mute">${sound.muted ? "Muted" : "Audio"}</button>
+        <button class="btn btn--sm btn--ghost" id="btn-voice">${sound.voiceEnabled ? "Voice On" : "Voice Off"}</button>
+        <button class="btn btn--sm btn--ghost" id="btn-mute">${sound.muted ? "Muted" : "SFX On"}</button>
         <button class="btn btn--sm btn--ghost" id="btn-rules">Rulebook</button>
         <button class="btn btn--sm btn--ghost" id="btn-lobby">Lobby</button>
       </div>
@@ -130,6 +147,10 @@ export class TableView {
 
     hud.querySelector("#btn-mute").addEventListener("click", () => {
       sound.toggleMute();
+      this.cb.onRerender();
+    });
+    hud.querySelector("#btn-voice").addEventListener("click", () => {
+      sound.toggleVoice();
       this.cb.onRerender();
     });
     hud.querySelector("#btn-rules").addEventListener("click", openRulesModal);
@@ -146,32 +167,63 @@ export class TableView {
       );
     }
 
-    // MAIN GRID
+    // MAIN AREA: Grand Oval Court Table + Right Drawer
     const main = document.createElement("main");
     main.className = "table-main";
 
     const arena = document.createElement("section");
     arena.className = "arena";
 
-    // Opponents
-    const oppRow = document.createElement("div");
-    oppRow.className = "opponents-row";
-    const opponents = viewer
-      ? state.players.filter((p) => p.id !== viewer.id)
-      : state.players;
-    const activeTurnId = this._highlightPlayerId(state);
+    const stage = document.createElement("div");
+    stage.className = "court-stage";
 
-    for (const p of opponents) {
+    const oval = document.createElement("div");
+    oval.className = "court-oval";
+
+    // Perimeter Opponent Ring
+    const seatedPlayers = isSpectator || !viewer
+      ? state.players
+      : state.players.filter((p) => p.id !== viewer.id);
+    const ring = document.createElement("div");
+    ring.className = `seats-ring${isSpectator ? " is-spectator" : ""}`;
+    ring.dataset.count = String(seatedPlayers.length);
+
+    const activeTurnId = this._highlightPlayerId(state);
+    const pa = state.pendingAction;
+
+    for (const p of seatedPlayers) {
       const pod = document.createElement("div");
       pod.className = `seat-pod${p.id === activeTurnId ? " is-active" : ""}${p.eliminated ? " is-eliminated" : ""}`;
+
+      // Contextual speech bubble on active responder / actor / passed players
+      let bubbleHtml = "";
+      if (pa) {
+        if (state.phase === "AWAITING_BLOCK_CHALLENGE" && pa.blockerId === p.id) {
+          bubbleHtml = `<span class="seat-pod__bubble">${pa.blockRoleCount === 2 ? `2× ${pa.blockRole}` : `Block: ${pa.blockRole}`}</span>`;
+        } else if (state.phase === "AWAITING_ACTION_RESPONSE" && pa.actorId === p.id) {
+          bubbleHtml = `<span class="seat-pod__bubble">${escapeHtml(ACTION_CATALOG[pa.type]?.label || pa.type)}</span>`;
+        } else if (
+          (state.phase === "AWAITING_ACTION_RESPONSE" || state.phase === "AWAITING_BLOCK") &&
+          pa.passedPlayerIds?.includes(p.id)
+        ) {
+          bubbleHtml = `<span class="seat-pod__bubble seat-pod__bubble--passed">✓ Allowed</span>`;
+        } else if (
+          state.phase === "AWAITING_BLOCK_CHALLENGE" &&
+          pa.blockPassedPlayerIds?.includes(p.id)
+        ) {
+          bubbleHtml = `<span class="seat-pod__bubble seat-pod__bubble--passed">✓ Accepted</span>`;
+        }
+      }
+
       pod.innerHTML = `
+        ${bubbleHtml}
         <div class="seat-pod__head">
           <span class="seat-pod__name">${HOUSE_CRESTS[p.avatarId % 6]} ${escapeHtml(p.name)}</span>
-          <span class="coin-pill">🪙 ${p.coins}</span>
+          <span class="coin-pill">${getCoinSvg(12)} ${p.coins}</span>
         </div>
-        <div style="display:flex;justify-content:space-between;align-items:center;font-size:10px;color:var(--sand-dim);">
+        <div style="display:flex;justify-content:space-between;align-items:center;font-size:9.5px;color:var(--sand-dim);">
           <span>${p.kind === "bot" ? escapeHtml(p.botDifficulty || "AI") : p.connected ? "Human" : "Offline"}</span>
-          <span>${p.eliminated ? "Eliminated" : `${p.liveCardCount} live`}</span>
+          <span>${p.eliminated ? "EXILED" : `${p.liveCardCount} live`}</span>
         </div>
         <div class="seat-pod__cards"></div>
       `;
@@ -182,43 +234,95 @@ export class TableView {
             role: c.role,
             revealed: c.revealed,
             faceDown: !c.revealed && !c.role,
-            size: "sm",
+            size: "xs",
           }),
         );
       }
-      oppRow.appendChild(pod);
+      ring.appendChild(pod);
     }
-    arena.appendChild(oppRow);
+    oval.appendChild(ring);
 
-    // Center Rajkosh & Deck & Live Banner
-    const center = document.createElement("div");
-    center.className = "court-center";
-    center.innerHTML = `
-      <div class="court-center__stat">
-        <div class="court-center__label">Rajkosh</div>
-        <div class="court-center__val">🪙 ${state.treasury}</div>
+    // Heart of the Oval: Stacked Darbar Deck + Spotlight Stage + Rajkosh Gold Vault
+    const hub = document.createElement("div");
+    hub.className = "court-hub";
+
+    // Stacked Deck visual
+    const deckPod = document.createElement("div");
+    deckPod.className = "deck-pod";
+    deckPod.innerHTML = `
+      <div class="deck-stack">
+        <div class="deck-stack__card"></div>
+        <div class="deck-stack__card"></div>
+        <div class="deck-stack__card"></div>
       </div>
-      <div class="court-banner">${buildStatusText(state)}</div>
-      <div class="court-center__stat">
-        <div class="court-center__label">Darbar Deck</div>
-        <div class="court-center__val">${state.courtDeckCount}</div>
-      </div>
+      <div class="court-center__label">Darbar Deck</div>
+      <div class="court-center__val">${state.courtDeckCount}</div>
     `;
-    arena.appendChild(center);
+    hub.appendChild(deckPod);
 
-    // Viewer Zone
-    if (viewer) {
+    // Central Action Spotlight + Live Countdown Timer
+    const spotlight = document.createElement("div");
+    spotlight.className = "spotlight";
+    const spotlightCards = this._buildSpotlightCards(state);
+    if (spotlightCards) spotlight.appendChild(spotlightCards);
+
+    const textEl = document.createElement("div");
+    textEl.className = "spotlight__text";
+    textEl.innerHTML = buildStatusText(state);
+    spotlight.appendChild(textEl);
+
+    if (isTimedResponsePhase(state.phase) && state.phaseDeadlineMs) {
+      const totalMs = Math.max(1000, (state.config?.responseTimerSec || 15) * 1000);
+      const timerWrap = document.createElement("div");
+      timerWrap.className = "timer-wrap";
+      timerWrap.dataset.deadline = String(state.phaseDeadlineMs);
+      timerWrap.dataset.total = String(totalMs);
+      timerWrap.innerHTML = `
+        <div class="timer-meta" id="timer-meta">
+          <span>${state.phase === "AWAITING_BLOCK" ? "Block Window" : "Challenge / Counter"}</span>
+          <span class="mono" id="timer-seconds">--.-s</span>
+        </div>
+        <div class="timer-track">
+          <div class="timer-fill" id="timer-fill"></div>
+        </div>
+      `;
+      spotlight.appendChild(timerWrap);
+    }
+    hub.appendChild(spotlight);
+
+    // Glowing Rajkosh Gold Vault
+    const vaultPod = document.createElement("div");
+    vaultPod.className = "vault-pod";
+    vaultPod.innerHTML = `
+      <div class="coin-stack">${getCoinSvg(32)}</div>
+      <div class="court-center__label">Rajkosh</div>
+      <div class="court-center__val">${state.treasury}</div>
+    `;
+    hub.appendChild(vaultPod);
+
+    oval.appendChild(hub);
+    stage.appendChild(oval);
+    arena.appendChild(stage);
+    main.appendChild(arena);
+    main.appendChild(this._buildDrawer(room, state));
+    shell.appendChild(main);
+
+    // BOTTOM PLAYER SANCTUM DOCK (cards + actions side-by-side)
+    const dock = document.createElement("footer");
+    dock.className = "command-dock";
+
+    if (viewer && !isSpectator) {
       const vz = document.createElement("div");
       vz.className = "viewer-zone";
       vz.innerHTML = `
         <div>
-          <div class="badge" style="margin-bottom:6px;">Your Seat</div>
-          <div style="font-family:var(--font-serif);font-size:20px;color:var(--gold-pale);">
+          <div class="badge" style="margin-bottom:4px;">Your Seat</div>
+          <div style="font-family:var(--font-serif);font-size:17px;color:var(--gold-pale);white-space:nowrap;">
             ${HOUSE_CRESTS[viewer.avatarId % 6]} ${escapeHtml(viewer.name)}
           </div>
-          <div style="margin-top:6px;display:flex;gap:8px;align-items:center;">
-            <span class="coin-pill" style="font-size:14px;">🪙 ${viewer.coins} Coins</span>
-            <span class="muted" style="font-size:12px;">${viewer.eliminated ? "Eliminated" : `${viewer.liveCardCount} Influence`}</span>
+          <div style="margin-top:5px;display:flex;gap:8px;align-items:center;">
+            <span class="coin-pill">${getCoinSvg(13)} ${viewer.coins}</span>
+            <span class="muted" style="font-size:11px;">${viewer.eliminated ? "EXILED" : `${viewer.liveCardCount}♥`}</span>
           </div>
         </div>
         <div class="viewer-hand"></div>
@@ -230,24 +334,38 @@ export class TableView {
             role: c.role,
             revealed: c.revealed,
             faceDown: !c.revealed && !c.role,
-            size: "md",
+            size: "sm",
           }),
         );
       }
-      arena.appendChild(vz);
+      dock.appendChild(vz);
+    } else {
+      const spacer = document.createElement("div");
+      spacer.innerHTML = `<span class="badge">${isSpectator ? "Spectator View" : "Observer"}</span>`;
+      dock.appendChild(spacer);
     }
 
-    main.appendChild(arena);
-    main.appendChild(this._buildDrawer(room, state));
-    shell.appendChild(main);
-
-    // Command Bar
-    const cmdBar = document.createElement("footer");
-    cmdBar.className = "command-bar";
-    this._renderCommandBar(cmdBar, state, viewer, isSpectator);
-    shell.appendChild(cmdBar);
+    const actionArea = document.createElement("div");
+    this._renderCommandBar(actionArea, state, viewer, isSpectator);
+    dock.appendChild(actionArea);
+    shell.appendChild(dock);
 
     container.appendChild(shell);
+  }
+
+  _buildSpotlightCards(state) {
+    const pa = state.pendingAction;
+    if (!pa) return null;
+    const role = state.phase === "AWAITING_BLOCK_CHALLENGE" ? pa.blockRole : pa.claimedRole;
+    const count = state.phase === "AWAITING_BLOCK_CHALLENGE" ? (pa.blockRoleCount || 1) : (pa.claimedRoleCount || 1);
+    if (!role) return null;
+
+    const wrap = document.createElement("div");
+    wrap.className = "spotlight__cards";
+    for (let i = 0; i < count; i++) {
+      wrap.appendChild(createCardElement({ role, size: "xs" }));
+    }
+    return wrap;
   }
 
   _highlightPlayerId(state) {
@@ -283,14 +401,13 @@ export class TableView {
   _renderCommandBar(bar, state, viewer, isSpectator) {
     const lm = state.legalMoves;
     if (isSpectator || !viewer || viewer.eliminated) {
-      bar.innerHTML = `<div style="text-align:center;" class="muted">${isSpectator ? "Spectating AI Arena…" : "You are observing the Darbar."}</div>`;
+      bar.innerHTML = `<div style="text-align:center;" class="muted">${isSpectator ? "Watching the Darbar AI Arena…" : "You are observing the Darbar."}</div>`;
       return;
     }
 
     const grid = document.createElement("div");
     grid.className = "action-grid";
 
-    // 1. Main Turn Actions
     if (lm.canDeclareAction) {
       for (const act of ACTION_ORDER) {
         if (!lm.allowedActions.includes(act)) continue;
@@ -303,7 +420,7 @@ export class TableView {
         btn.innerHTML = `
           <div class="act-btn__top">
             <span>${escapeHtml(meta.label)}</span>
-            ${isTruth ? `<span style="font-size:9.5px;color:var(--success);">TRUTH</span>` : ""}
+            ${isTruth ? `<span style="font-size:9px;color:var(--success);">TRUTH</span>` : ""}
           </div>
           <span class="act-btn__sub">${escapeHtml(meta.sub)}</span>
         `;
@@ -318,7 +435,7 @@ export class TableView {
                 const tp = state.players.find((x) => x.id === tid);
                 return {
                   value: tid,
-                  label: `${tp.name} (🪙${tp.coins} · ${tp.liveCardCount}♥)`,
+                  html: `${escapeHtml(tp.name)} · ${getCoinSvg(12)} ${tp.coins} · ${tp.liveCardCount}♥`,
                   accent: meta.accent,
                 };
               }),
@@ -345,7 +462,7 @@ export class TableView {
       }
       if (lm.mustHathyaOrBalidhaan) {
         const note = document.createElement("div");
-        note.style.cssText = "width:100%;text-align:center;font-size:12px;color:#fda4af;margin-bottom:6px;";
+        note.style.cssText = "width:100%;text-align:center;font-size:11.5px;color:#fda4af;margin-bottom:4px;";
         note.textContent = "Mandatory 10+ coin rule: launch Hathya (8c) or Balidhaan (10c).";
         bar.appendChild(note);
       }
@@ -353,7 +470,6 @@ export class TableView {
       return;
     }
 
-    // 2. MaarKaat Defender Response
     if (lm.canMaarKaatDiscard || lm.canMaarKaatClaimAbsent) {
       const purged = state.pendingAction?.purgedRole;
       if (lm.canMaarKaatDiscard) {
@@ -369,8 +485,8 @@ export class TableView {
         const b = document.createElement("button");
         b.className = "btn";
         b.textContent = lm.canMaarKaatDiscard
-          ? `Bluff: I Have No ${purged}`
-          : `Declare: I Have No ${purged}`;
+          ? `Bluff: No ${purged}`
+          : `Declare: No ${purged}`;
         b.addEventListener("click", () =>
           this.cb.onCommand({ type: "maarkaat_claim_absent", playerId: viewer.id }),
         );
@@ -380,7 +496,6 @@ export class TableView {
       return;
     }
 
-    // 3. Balidhaan Escape Window
     if (state.phase === "BALIDHAAN_ESCAPE") {
       if (lm.canBalidhaanEscape) {
         const b = document.createElement("button");
@@ -402,13 +517,12 @@ export class TableView {
       return;
     }
 
-    // 4. Challenge / Block / Pass Windows (including Pair-Blocks for Loot!)
     if (lm.canChallenge) {
       const b = document.createElement("button");
       b.className = "btn btn--danger";
       b.textContent =
         state.phase === "MAARKAAT_CHALLENGE_DECISION"
-          ? `Chunauti! (Accuse of Holding ${state.pendingAction?.purgedRole})`
+          ? `Chunauti! (Holds ${state.pendingAction?.purgedRole})`
           : "Chunauti! (Challenge)";
       b.addEventListener("click", () => {
         sound.challenge();
@@ -422,11 +536,11 @@ export class TableView {
         const b = document.createElement("button");
         b.className = "btn";
         b.style.borderColor = "#38bdf8";
-        b.textContent = state.phase === "LOOT_TABLE_RESPONSE" ? "Escape with Named Pair…" : "Block with Named Pair…";
+        b.textContent = state.phase === "LOOT_TABLE_RESPONSE" ? "Escape with Pair…" : "Block with Pair…";
         b.addEventListener("click", () => {
           renderActionPickerModal({
             title: "Claim a Pair of Identical Roles",
-            subtitle: "Truthfully reveal 2 copies if challenged, or bluff at your own risk.",
+            subtitle: "Reveal 2 copies if challenged, or bluff at your own risk.",
             items: lm.canBlockWithRoles.map((r) => ({
               value: r,
               html: `${getRoleEmblemSvg(r, 15)} <span>2× ${r}${(lm.ownedLiveRoleCounts?.[r] || 0) >= 2 ? " ✓" : ""}</span>`,
@@ -443,9 +557,10 @@ export class TableView {
           b.style.borderColor = ROLE_CATALOG[r]?.accent || "#38bdf8";
           const owns = (lm.ownedLiveRoleCounts?.[r] || 0) >= 1;
           b.innerHTML = `${getRoleEmblemSvg(r, 15)} Block with ${r}${owns ? " ✓" : ""}`;
-          b.addEventListener("click", () =>
-            this.cb.onCommand({ type: "block", playerId: viewer.id, role: r }),
-          );
+          b.addEventListener("click", () => {
+            sound.block();
+            this.cb.onCommand({ type: "block", playerId: viewer.id, role: r });
+          });
           grid.appendChild(b);
         }
       }
@@ -460,7 +575,10 @@ export class TableView {
           : state.phase === "MAARKAAT_CHALLENGE_DECISION"
           ? "Accept Claim"
           : "Allow / Pass";
-      b.addEventListener("click", () => this.cb.onCommand({ type: "pass", playerId: viewer.id }));
+      b.addEventListener("click", () => {
+        sound.click();
+        this.cb.onCommand({ type: "pass", playerId: viewer.id });
+      });
       grid.appendChild(b);
     }
 
@@ -493,8 +611,7 @@ export class TableView {
 
     const body = d.querySelector("#drawer-body");
     if (this.drawerTab === "log") {
-      const recent = state.events.slice(-36).reverse();
-      for (const ev of recent) {
+      for (const ev of state.events.slice(-40).reverse()) {
         const div = document.createElement("div");
         div.className = `log-item log-item--${ev.highlight || "neutral"}`;
         div.textContent = ev.message;

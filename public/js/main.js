@@ -1,5 +1,5 @@
 /**
- * DARBAR (दरबार) — Application Orchestrator
+ * DARBAR (दरबार) — Application Orchestrator with Live Countdown Timer & Full Audio
  */
 
 import { fx } from "./animations.js";
@@ -94,12 +94,15 @@ class DarbarApp {
     this.game = null;
     this.status = "connecting";
     this.curtainShownForKey = null;
+    this._lastTickSec = -1;
 
     this.lobby = new LobbyView({
       initialName: savedName(),
       onRerender: () => this.render(),
       onCreateRoom: (name, config) => {
         storeName(name);
+        sound.unlock();
+        sound.click();
         this.net.createRoom(name, config);
       },
       onOpenJoin: () =>
@@ -107,11 +110,16 @@ class DarbarApp {
           defaultName: savedName(),
           onSubmit: (code, name) => {
             storeName(name);
+            sound.unlock();
             this.net.joinRoom(code, name);
           },
         }),
       onClaimSeat: (idx) => this.net.claimSeat(idx, savedName()),
-      onStartGame: () => this.net.startGame(),
+      onStartGame: () => {
+        sound.unlock();
+        sound.tabla();
+        this.net.startGame();
+      },
       onLeaveRoom: () => {
         this.net.leaveRoom();
         this.room = null;
@@ -136,11 +144,11 @@ class DarbarApp {
     });
 
     this._bindNetwork();
+    this._startCountdownLoop();
     fx.init();
     this.render();
     this.net.connect(savedName());
 
-    // Handle invite URL ?room=XXXX
     const params = new URLSearchParams(window.location.search);
     const inviteCode = params.get("room");
     if (inviteCode) {
@@ -154,6 +162,40 @@ class DarbarApp {
       const input = document.getElementById("join-code");
       if (input) input.value = inviteCode.toUpperCase();
     }
+  }
+
+  _startCountdownLoop() {
+    setInterval(() => {
+      const wrap = document.querySelector(".timer-wrap");
+      if (!wrap) {
+        this._lastTickSec = -1;
+        return;
+      }
+      const deadline = Number(wrap.dataset.deadline);
+      const total = Math.max(1000, Number(wrap.dataset.total));
+      if (!Number.isFinite(deadline)) return;
+
+      const remaining = Math.max(0, deadline - Date.now());
+      const pct = Math.max(0, Math.min(100, (remaining / total) * 100));
+      const secText = `${(remaining / 1000).toFixed(1)}s`;
+      const urgent = remaining <= 5000 && remaining > 0;
+
+      const fill = document.getElementById("timer-fill");
+      const meta = document.getElementById("timer-meta");
+      const label = document.getElementById("timer-seconds");
+      if (fill) {
+        fill.style.width = `${pct.toFixed(1)}%`;
+        fill.classList.toggle("is-urgent", urgent);
+      }
+      if (meta) meta.classList.toggle("is-urgent", urgent);
+      if (label) label.textContent = secText;
+
+      const wholeSec = Math.ceil(remaining / 1000);
+      if (wholeSec !== this._lastTickSec && wholeSec >= 1 && wholeSec <= 5) {
+        this._lastTickSec = wholeSec;
+        sound.tick(wholeSec <= 3);
+      }
+    }, 100);
   }
 
   _bindNetwork() {
@@ -173,15 +215,12 @@ class DarbarApp {
     });
     this.net.on("game_state", ({ state, newEvents }) => {
       this.game = state;
+      this._lastTickSec = -1;
       if (newEvents?.length) {
         fx.reactToEvents(newEvents);
-        if (newEvents.some((e) => e.type === "game_over")) sound.win();
-        else if (newEvents.some((e) => e.type === "action_challenged" || e.type === "block_challenged")) sound.challenge();
-        else if (newEvents.some((e) => e.action === "maarkaat" || e.action === "balidhaan")) sound.vetal();
-        else if (newEvents.some((e) => e.type === "coins_transferred")) sound.coin();
+        sound.reactToEvents(newEvents);
       }
 
-      // Pass-and-Play privacy handoff
       if (this.room?.config?.playMode === "pass_and_play" && state.phase !== "GAME_OVER") {
         const next = findNextPassAndPlayHuman(state);
         if (next && next.id !== state.viewerPlayerId) {

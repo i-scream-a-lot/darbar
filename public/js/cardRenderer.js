@@ -139,6 +139,22 @@ export const ACTION_CATALOG = Object.freeze({
 
 export const HOUSE_CRESTS = ["❖", "✦", "◈", "⚜", "❂", "❋"];
 
+/** Crisp inline Mughal gold mohur coin SVG (replaces OS-dependent emoji) */
+export function getCoinSvg(size = 14) {
+  return `<svg class="mohur-icon" width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+    <circle cx="12" cy="12" r="10.2" fill="url(#mohurGrad)" stroke="#fef3c7" stroke-width="1.4"/>
+    <circle cx="12" cy="12" r="7.2" fill="none" stroke="#92400e" stroke-width="1" stroke-dasharray="2 1.5"/>
+    <path d="M12 7.2L15 12L12 16.8L9 12L12 7.2Z" fill="#fef9c3" fill-opacity="0.92"/>
+    <defs>
+      <radialGradient id="mohurGrad" cx="35%" cy="30%" r="75%">
+        <stop offset="0%" stop-color="#fef08a"/>
+        <stop offset="55%" stop-color="#f59e0b"/>
+        <stop offset="100%" stop-color="#9a3412"/>
+      </radialGradient>
+    </defs>
+  </svg>`;
+}
+
 export function createCardElement({
   role = null,
   revealed = false,

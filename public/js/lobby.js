@@ -170,6 +170,24 @@ export class LobbyView {
         </div>
       </div>
 
+      <div class="field-row">
+        <div class="field">
+          <label>Challenge / Block Timer</label>
+          <select id="cfg-timer">
+            <option value="10"${this.timerSec === 10 ? " selected" : ""}>10s (Blitz)</option>
+            <option value="15"${this.timerSec === 15 ? " selected" : ""}>15s (Standard)</option>
+            <option value="25"${this.timerSec === 25 ? " selected" : ""}>25s (Relaxed)</option>
+            <option value="0"${this.timerSec === 0 ? " selected" : ""}>Off</option>
+          </select>
+        </div>
+        <div class="field">
+          <label>Court Deck</label>
+          <div style="padding:10px 12px;border-radius:10px;border:1px solid var(--gold-line);background:rgba(10,7,16,0.55);font-size:13px;color:var(--gold-pale);">
+            ${hasVetal ? "21 Cards (Vetal Active)" : "20 Cards (No Vetal)"}
+          </div>
+        </div>
+      </div>
+
       <div class="preset-strip">
         <button class="btn btn--sm btn--ghost" data-preset="duel">1v1 Duel</button>
         <button class="btn btn--sm btn--ghost" data-preset="court4">4P Court (Vetal)</button>
@@ -218,6 +236,9 @@ export class LobbyView {
       if (this.humans + this.bots < 2) this.humans = 2 - this.bots;
       this.cb.onRerender();
     });
+    left.querySelector("#cfg-timer").addEventListener("change", (e) => {
+      this.timerSec = Number(e.target.value);
+    });
 
     left.querySelectorAll("[data-preset]").forEach((btn) =>
       btn.addEventListener("click", () => {
@@ -237,9 +258,9 @@ export class LobbyView {
         playMode: this.mode,
         seats,
         twoPlayerVariant: "standard",
-        responseTimerSec: this.mode === "online" ? 20 : 0,
+        responseTimerSec: this.timerSec,
         showCardTracker: true,
-        botSpeedMs: this.mode === "spectator" ? 900 : 850,
+        botSpeedMs: this.mode === "spectator" ? 900 : 1200,
       });
     });
 
