@@ -67,12 +67,18 @@
   box-sizing: border-box;
 }
 
-html,
-body {
+html {
   margin: 0;
   padding: 0;
   min-height: 100%;
   background-color: var(--bg-void);
+}
+
+body {
+  margin: 0;
+  padding: 0;
+  min-height: 100%;
+  background: transparent;
   color: var(--ivory);
   font-family: var(--font-sans);
   overflow-x: hidden;
@@ -83,7 +89,7 @@ body {
 .palace-bg {
   position: fixed;
   inset: -16px;
-  z-index: -2;
+  z-index: 0;
   background-image: url("/assets/bg/darbar-hall.jpg");
   background-size: cover;
   background-position: center 40%;
@@ -98,7 +104,7 @@ body {
 .palace-veil {
   position: fixed;
   inset: 0;
-  z-index: -1;
+  z-index: 0;
   pointer-events: none;
   background:
     radial-gradient(ellipse 68% 58% at 50% 34%, rgba(245, 185, 66, 0.14) 0%, rgba(16, 9, 24, 0.34) 55%, rgba(8, 5, 14, 0.82) 100%),
