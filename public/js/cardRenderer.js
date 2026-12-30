@@ -44,7 +44,7 @@ const ROLE_EMBLEM_SVG = {
   Jasoos: `<path d="M12 4.5C7 4.5 3.3 9.4 2.5 12C3.3 14.6 7 19.5 12 19.5C17 19.5 20.7 14.6 21.5 12C20.7 9.4 17 4.5 12 4.5Z" fill="currentColor" fill-opacity="0.18" stroke="currentColor" stroke-width="1.7"/><circle cx="12" cy="12" r="3.1" fill="currentColor"/>`,
   Mantri: `<circle cx="12" cy="12" r="7.5" fill="currentColor" fill-opacity="0.18" stroke="currentColor" stroke-width="1.7"/><path d="M12 7L15.8 12L12 17L8.2 12L12 7Z" fill="currentColor"/>`,
   Tahsildar: `<circle cx="12" cy="12" r="8" fill="currentColor" fill-opacity="0.22" stroke="currentColor" stroke-width="1.7"/><path d="M9 9.5H15M9 12.5H14.5M12 7.5V16.5" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/>`,
-  Vetal: `<path d="M12 3.5C7.5 3.5 5 7 5 11.5C5 15.5 7 19 12 20.5C17 19 19 15.5 19 11.5C19 7 16.5 3.5 12 3.5Z" fill="currentColor" fill-opacity="0.22" stroke="currentColor" stroke-width="1.7"/><circle cx="9.2" cy="11.2" r="1.2" fill="currentColor"/><circle cx="14.8" cy="11.2" r="1.2" fill="currentColor"/><path d="M9.5 15.5Q12 13.5 14.5 15.5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>`,
+  Vetal: `<path d="M15.5 4.2A8 8 0 1 0 19.8 14.5A6.5 6.5 0 1 1 15.5 4.2Z" fill="currentColor" fill-opacity="0.28" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/><circle cx="16.2" cy="8.2" r="1.4" fill="currentColor"/><path d="M12 16.5L13.4 18.8L12 21L10.6 18.8L12 16.5Z" fill="currentColor"/>`,
   Unknown: `<path d="M12 3L14.8 9.2L21 12L14.8 14.8L12 21L9.2 14.8L3 12L9.2 9.2L12 3Z" fill="currentColor" fill-opacity="0.2" stroke="currentColor" stroke-width="1.6"/>`,
 };
 
@@ -167,7 +167,7 @@ export const ROLE_CATALOG = Object.freeze({
     tag: "MaarKaat · Balidhaan",
     actionSummary: "MaarKaat (5c): Purge 1 role clockwise · Balidhaan (10c): Table sacrifice.",
     blockSummary: "No blocks. Singular card in 4–6 player decks.",
-    lore: "A lone silver-masked spirit stalking courts of four or more. Turns wealth into ash and turns last breaths into victory.",
+    lore: "A lone moonlit palace spirit haunting courts of four or more. Behind swirling incense and quiet ghungroos, she turns wealth into ash and final breaths into victory.",
   },
 });
 
