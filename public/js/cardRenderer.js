@@ -147,7 +147,7 @@ export const ROLE_CATALOG = Object.freeze({
     hindi: "तहसीलदार",
     epithet: "Collector of the Rajkosh",
     copies: "×4",
-    imageUrl: "/assets/cards/tahsildar.jpg",
+    imageUrl: "/assets/cards/tahsildar.jpg?v=2",
     cssClass: "d-card--tahsildar",
     accent: "#f59e0b",
     tag: "Tax · +3c",
