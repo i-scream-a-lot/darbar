@@ -28,7 +28,7 @@ export function openRulesModal() {
 
     <p class="muted" style="font-size:13.5px;line-height:1.55;margin-top:0;">
       <strong>2–6 players</strong> · <strong>20 cards</strong> (2–3P) or <strong>21 cards</strong> (4–6P with 1× <strong>Vetal</strong>).
-      Start with <strong>2 Influence</strong> and <strong>2 coins</strong> from the <strong>Rajkosh</strong>.
+      Start with <strong>2 Influence</strong> and <strong>2 coins</strong> from the <strong>Khazana</strong>.
       At <strong>10+ coins</strong>, you <em>must</em> launch <strong>Hathya (8c)</strong> or <strong>Balidhaan (10c, 4+P only)</strong>.
       Last player standing declares: <em>"Hoon main Samrat."</em>
     </p>
@@ -42,7 +42,7 @@ export function openRulesModal() {
       </div>
       <div class="gallery-card" style="text-align:left;">
         <strong style="color:#cbd5e1;">MaarKaat (Vetal · 5c · 4+P)</strong>
-        <p class="muted" style="margin:6px 0 0;">5 coins stay in the Rajkosh even if caught bluffing. Name 1 role to purge clockwise. Lying about absence costs the purged card <strong>plus 1 extra Influence</strong>. Wrong challenges follow the penalty ladder.</p>
+        <p class="muted" style="margin:6px 0 0;">5 coins stay in the Khazana even if caught bluffing. Name 1 role to purge clockwise. Lying about absence costs the purged card <strong>plus 1 extra Influence</strong>. Wrong challenges follow the penalty ladder.</p>
       </div>
       <div class="gallery-card" style="text-align:left;">
         <strong style="color:#fecdd3;">Balidhaan (Vetal · 10c · 4+P)</strong>

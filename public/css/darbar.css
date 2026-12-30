@@ -73,6 +73,39 @@
   width: 100%;
 }
 
+/* TinyASR Mic Voice Command HUD button & live transcript pill */
+#btn-mic.is-listening {
+  border-color: #f43f5e;
+  color: #fecdd3;
+  background: rgba(159, 18, 57, 0.45);
+  box-shadow: 0 0 18px rgba(244, 63, 94, 0.45);
+  animation: micPulse 1.5s ease-in-out infinite;
+}
+
+#btn-mic.is-loading {
+  border-color: #fbbf24;
+  color: #fde68a;
+  background: rgba(120, 53, 15, 0.42);
+}
+
+@keyframes micPulse {
+  0%, 100% { box-shadow: 0 0 10px rgba(244, 63, 94, 0.35); }
+  50% { box-shadow: 0 0 22px rgba(244, 63, 94, 0.72); }
+}
+
+.mic-transcript {
+  margin: 0 auto 8px;
+  padding: 5px 12px;
+  max-width: 520px;
+  border-radius: 999px;
+  background: rgba(14, 8, 22, 0.86);
+  border: 1px solid rgba(251, 191, 36, 0.42);
+  color: #fde68a;
+  font-size: 11.5px;
+  text-align: center;
+  letter-spacing: 0.02em;
+}
+
 /* ==================== LOBBY ==================== */
 
 .lobby {
@@ -746,7 +779,7 @@
   }
 }
 
-/* ---- Heart of the Oval: Deck Stack + Spotlight + Rajkosh Vault ---- */
+/* ---- Heart of the Oval: Deck Stack + Spotlight + Khazana Vault ---- */
 .court-hub {
   position: relative;
   z-index: 4;

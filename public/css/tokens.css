@@ -85,55 +85,182 @@ body {
   -webkit-font-smoothing: antialiased;
 }
 
-/* Full-bleed Painted Mughal Diwan-i-Khas Palace Hall Backdrop */
-.palace-bg {
-  position: fixed;
-  inset: -16px;
-  z-index: 0;
-  background-image: url("/assets/bg/darbar-hall.jpg");
-  background-size: cover;
-  background-position: center 40%;
-  background-repeat: no-repeat;
-  transform-origin: center 42%;
-  animation: palaceBreathe 36s ease-in-out infinite alternate;
-  filter: saturate(1.08) contrast(1.04);
-  pointer-events: none;
-}
-
-/* Atmospheric twilight & candlelit contrast veil (richer in lobby, deeper during gameplay) */
-.palace-veil {
+/* ==========================================================================
+   5-Layer Ancient Indian Coronation Hall Parallax Backdrop
+   Depth order: Throne Stage -> Sunbeams -> Teal/Brass Pillars & Silk Drapes
+                -> Cascading Floral Canopy -> Foreground Royal Elephants
+   ========================================================================== */
+.palace-scene {
+  --px: 0;
+  --py: 0;
   position: fixed;
   inset: 0;
   z-index: 0;
+  overflow: hidden;
   pointer-events: none;
-  background:
-    radial-gradient(ellipse 68% 58% at 50% 34%, rgba(245, 185, 66, 0.14) 0%, rgba(16, 9, 24, 0.34) 55%, rgba(8, 5, 14, 0.82) 100%),
-    linear-gradient(180deg, rgba(10, 6, 18, 0.42) 0%, rgba(10, 6, 18, 0.22) 34%, rgba(10, 6, 18, 0.62) 72%, rgba(8, 5, 14, 0.88) 100%);
-  transition: opacity 0.6s ease, background 0.6s ease;
+  background-color: var(--bg-void);
 }
 
-/* Warm pulsing glow centered over the hanging brass chandelier */
-.palace-veil::before {
-  content: "";
+.palace-layer {
   position: absolute;
-  left: 50%;
-  top: 24%;
-  width: 52vw;
-  height: 44vh;
-  transform: translate(-50%, -50%);
-  background: radial-gradient(circle, rgba(251, 191, 36, 0.2), rgba(217, 119, 6, 0.06) 45%, transparent 72%);
+  inset: 0;
   pointer-events: none;
-  animation: chandelierGlow 5.5s ease-in-out infinite;
+  will-change: transform;
+  transition: filter 0.6s ease, opacity 0.6s ease;
+}
+
+/* Layer 0: Furthest sunlit stepped throne stage & carved bronze hall */
+.palace-layer--throne {
+  inset: -28px;
+  background-image: url("/assets/bg/layer0-throne.jpg");
+  background-size: cover;
+  background-position: center 46%;
+  background-repeat: no-repeat;
+  transform: translate3d(calc(var(--px) * -6px), calc(var(--py) * -4px), 0) scale(1.06);
+  filter: saturate(1.1) contrast(1.04) brightness(0.95);
+  animation: throneDrift 42s ease-in-out infinite alternate;
+}
+
+/* Layer 1.5: Warm diagonal coronation sunbeams & throne sanctuary glow */
+.palace-layer--rays {
+  background:
+    radial-gradient(ellipse 46% 36% at 50% 42%, rgba(251, 191, 36, 0.22) 0%, rgba(217, 119, 6, 0.08) 42%, transparent 72%),
+    linear-gradient(126deg, rgba(253, 224, 71, 0.14) 0%, rgba(251, 191, 36, 0.04) 24%, transparent 52%),
+    linear-gradient(238deg, rgba(236, 72, 153, 0.08) 0%, transparent 40%);
+  transform: translate3d(calc(var(--px) * -10px), calc(var(--py) * -6px), 0);
+  animation: chandelierGlow 7s ease-in-out infinite;
+}
+
+/* Layer 2: Midground slate-teal brass festival pillars + rani-magenta & saffron silk drapes */
+.palace-layer--pillars {
+  transform: translate3d(calc(var(--px) * -16px), calc(var(--py) * -7px), 0);
+}
+
+.palace-pillar {
+  position: absolute;
+  bottom: -24px;
+  height: min(98vh, 980px);
+  width: auto;
+  max-width: 24vw;
+  object-fit: contain;
+  filter: drop-shadow(0 18px 36px rgba(0, 0, 0, 0.62)) saturate(1.08);
+  opacity: 0.94;
+}
+
+.palace-pillar--left {
+  left: clamp(-28px, -1vw, 0px);
+}
+
+.palace-pillar--right {
+  right: clamp(-28px, -1vw, 0px);
+  transform: scaleX(-1);
+}
+
+/* Layer 3: Upper scalloped bronze arch & cascading marigold / jasmine / magenta garlands */
+.palace-layer--garlands {
+  transform: translate3d(calc(var(--px) * -22px), calc(var(--py) * -10px), 0);
+  transform-origin: center top;
+  animation: garlandSway 9.5s ease-in-out infinite alternate;
+}
+
+.palace-garlands-img {
+  position: absolute;
+  top: -12px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: min(108vw, 1800px);
+  min-width: 100vw;
+  height: auto;
+  filter: drop-shadow(0 12px 24px rgba(0, 0, 0, 0.58));
+  opacity: 0.96;
+}
+
+/* Layer 4: Foreground flanking royal bronze elephants holding brass diyas */
+.palace-layer--elephants {
+  transform: translate3d(calc(var(--px) * -34px), calc(var(--py) * -14px), 0);
+}
+
+.palace-elephant-wrap {
+  position: absolute;
+  bottom: -14px;
+  width: clamp(148px, 21vw, 290px);
+  pointer-events: none;
+}
+
+.palace-elephant-wrap--left {
+  left: clamp(-32px, -0.8vw, 0px);
+}
+
+.palace-elephant-wrap--right {
+  right: clamp(-32px, -0.8vw, 0px);
+  transform: scaleX(-1);
+}
+
+.palace-elephant {
+  display: block;
+  width: 100%;
+  height: auto;
+  filter: drop-shadow(0 20px 38px rgba(0, 0, 0, 0.78)) brightness(0.96) contrast(1.06);
+}
+
+/* Warm flickering diya aura aligned right over the elephant's raised trunk lamp */
+.elephant-diya-halo {
+  position: absolute;
+  top: 8%;
+  right: 4%;
+  width: 34%;
+  height: 30%;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(254, 240, 138, 0.72) 0%, rgba(245, 158, 11, 0.28) 42%, transparent 72%);
+  filter: blur(4px);
+  animation: diyaFlicker 2.8s ease-in-out infinite;
+}
+
+.palace-elephant-wrap--right .elephant-diya-halo {
+  animation-delay: -1.1s;
+}
+
+/* Readability veil: vivid coronation warmth on lobby, deeper focus glaze in-game */
+.palace-veil {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background:
+    radial-gradient(ellipse 64% 54% at 50% 34%, rgba(245, 185, 66, 0.08) 0%, rgba(16, 9, 24, 0.28) 58%, rgba(8, 5, 14, 0.76) 100%),
+    linear-gradient(180deg, rgba(10, 6, 18, 0.36) 0%, rgba(10, 6, 18, 0.16) 36%, rgba(10, 6, 18, 0.56) 76%, rgba(8, 5, 14, 0.84) 100%);
+  transition: background 0.6s ease;
+}
+
+body.in-game .palace-layer--throne {
+  filter: saturate(0.9) brightness(0.62) blur(1.4px);
+}
+
+body.in-game .palace-layer--pillars,
+body.in-game .palace-layer--garlands,
+body.in-game .palace-layer--elephants {
+  opacity: 0.42;
+  filter: brightness(0.72) blur(0.8px);
 }
 
 body.in-game .palace-veil {
   background:
-    radial-gradient(ellipse 72% 62% at 50% 48%, rgba(18, 10, 26, 0.5) 0%, rgba(11, 7, 18, 0.68) 62%, rgba(6, 4, 12, 0.88) 100%),
-    linear-gradient(180deg, rgba(10, 6, 18, 0.58) 0%, rgba(10, 6, 18, 0.44) 48%, rgba(8, 5, 14, 0.78) 100%);
+    radial-gradient(ellipse 72% 62% at 50% 48%, rgba(18, 10, 26, 0.46) 0%, rgba(11, 7, 18, 0.66) 62%, rgba(6, 4, 12, 0.88) 100%),
+    linear-gradient(180deg, rgba(10, 6, 18, 0.58) 0%, rgba(10, 6, 18, 0.42) 48%, rgba(8, 5, 14, 0.8) 100%);
 }
 
-body.in-game .palace-bg {
-  filter: saturate(1.02) brightness(0.76) blur(1px);
+@media (max-width: 760px) {
+  .palace-pillar { max-width: 30vw; opacity: 0.72; }
+  .palace-elephant-wrap { width: 132px; opacity: 0.82; }
+  .palace-garlands-img { width: 132vw; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .palace-layer--throne,
+  .palace-layer--rays,
+  .palace-layer--garlands,
+  .elephant-diya-halo {
+    animation: none !important;
+  }
 }
 
 button,

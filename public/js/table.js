@@ -145,6 +145,7 @@ export class TableView {
       </div>
       <div class="table-hud__group">
         ${isSpectator ? this._spectatorControlsHtml(room) : ""}
+        <button class="btn btn--sm btn--ghost" id="btn-mic" title="Voice commands powered by Telegram TinyASR (on-device WASM)">Mic Cmds</button>
         <button class="btn btn--sm btn--ghost" id="btn-voice">${sound.voiceEnabled ? "Voice On" : "Voice Off"}</button>
         <button class="btn btn--sm btn--ghost" id="btn-mute">${sound.muted ? "Muted" : "SFX On"}</button>
         <button class="btn btn--sm btn--ghost" id="btn-rules">Rulebook</button>
@@ -153,6 +154,7 @@ export class TableView {
     `;
     shell.appendChild(hud);
 
+    hud.querySelector("#btn-mic")?.addEventListener("click", () => this.cb.onToggleMic?.());
     hud.querySelector("#btn-mute").addEventListener("click", () => { sound.toggleMute(); this.cb.onRerender(); });
     hud.querySelector("#btn-voice").addEventListener("click", () => { sound.toggleVoice(); this.cb.onRerender(); });
     hud.querySelector("#btn-rules").addEventListener("click", openRulesModal);
@@ -238,7 +240,7 @@ export class TableView {
     }
     oval.appendChild(ring);
 
-    // Center Hub: Stacked Deck + Action Spotlight + Rajkosh Vault
+    // Center Hub: Stacked Deck + Action Spotlight + Khazana Vault
     const hub = document.createElement("div");
     hub.className = "court-hub";
 
@@ -294,7 +296,7 @@ export class TableView {
     vaultPod.dataset.vault = "1";
     vaultPod.innerHTML = `
       <div class="coin-stack">${getCoinSvg(32)}</div>
-      <div class="court-center__label">Rajkosh</div>
+      <div class="court-center__label">Khazana</div>
       <div class="court-center__val">${state.treasury}</div>
     `;
     hub.appendChild(vaultPod);
@@ -345,6 +347,11 @@ export class TableView {
     }
 
     const actionArea = document.createElement("div");
+    const micPill = document.createElement("div");
+    micPill.id = "mic-transcript";
+    micPill.className = "mic-transcript";
+    micPill.hidden = true;
+    actionArea.appendChild(micPill);
     this._renderCommandBar(actionArea, state, viewer, isSpectator);
     dock.appendChild(actionArea);
     shell.appendChild(dock);
@@ -424,6 +431,7 @@ export class TableView {
         const isTruth = meta.role ? ownsCount >= (meta.count || 1) : false;
         const btn = document.createElement("button");
         btn.className = `act-btn${isTruth ? " act-btn--truth" : ""}${act === "hathya" || act === "balidhaan" || act === "maarkaat" ? " act-btn--danger" : ""}`;
+        btn.dataset.actionBtn = act;
         btn.style.setProperty("--btn-accent", meta.accent);
         btn.innerHTML = `
           <div class="act-btn__top">
@@ -528,6 +536,7 @@ export class TableView {
       if (lm.blockRequiresPair) {
         const b = document.createElement("button");
         b.className = "btn";
+        b.dataset.voiceBlock = "1";
         b.style.borderColor = "#38bdf8";
         b.textContent = state.phase === "LOOT_TABLE_RESPONSE" ? "Escape with Pair…" : "Block with Pair…";
         b.addEventListener("click", () => {

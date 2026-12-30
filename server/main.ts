@@ -349,7 +349,7 @@ export function createRequestHandler(
         try {
           let ogTitle = "Darbar (दरबार) — Join the Royal Court";
           let ogDesc = "Outbluff your friends in Darbar with paired Loot, Vetal's MaarKaat purge, and Balidhaan!";
-          let ogImage = `${url.origin}/assets/bg/darbar-hall.jpg`;
+          let ogImage = `${url.origin}/assets/bg/layer0-throne.jpg`;
           if (roomParam) {
             const clean = roomParam.trim().toUpperCase().slice(0, 10);
             ogTitle = `Join Darbar Room ${clean}!`;

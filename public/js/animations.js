@@ -240,7 +240,7 @@ class DarbarFX {
         }
       } else if (ev.type === "action_declared") {
         if (ev.action === "kamaai") {
-          this.callout("KAMAAI", "+1 from Rajkosh", actorColor);
+          this.callout("KAMAAI", "+1 from Khazana", actorColor);
         } else if (ev.action === "qarz") {
           this.callout("QARZ", "+2 · Tahsildar blocks", actorColor);
         } else if (ev.action === "tax") {

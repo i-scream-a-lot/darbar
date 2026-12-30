@@ -14,9 +14,11 @@ import {
   syncGameModals,
 } from "./modals.js";
 import { NetworkClient } from "./network.js";
+import { initPalaceParallax } from "./parallax.js";
 import { loadSocialConfig } from "./social.js";
 import { sound } from "./sound.js";
 import { TableView } from "./table.js";
+import { TinyAsrVoiceController } from "./voiceCommands.js";
 
 const NAME_KEY = "darbar_player_name";
 const CLIENT_KEY = "darbar_guest_key";
@@ -114,6 +116,23 @@ class DarbarApp {
     this.clientKey = getGuestKey();
     this.curtainShownForKey = null;
     this._lastTickSec = -1;
+    this.micStatus = { engine: "idle", text: "Mic" };
+    this.micTranscript = "";
+
+    this.voiceCmd = new TinyAsrVoiceController({
+      onStatus: (st) => {
+        this.micStatus = st;
+        if (st.engine === "error") toast(st.text || "Voice command error.", true);
+        if (st.engine === "loading" || st.engine === "listening" || st.engine === "ready" || st.engine === "idle") {
+          this._updateMicUi();
+        }
+      },
+      onTranscript: (text) => {
+        this.micTranscript = text;
+        this._updateMicUi();
+      },
+      onCommand: (cmd, text) => this._handleVoiceCommand(cmd, text),
+    });
 
     this.lobby = new LobbyView({
       initialName: savedName(),
@@ -186,6 +205,8 @@ class DarbarApp {
     this.table = new TableView({
       onRerender: () => this.render(),
       onCommand: (cmd) => this.net.sendCommand(cmd),
+      onToggleMic: () => { sound.unlock(); this.voiceCmd.toggle(); },
+      getMicState: () => ({ status: this.micStatus, transcript: this.micTranscript }),
       onChat: (text) => this.net.sendChat(text),
       onSpectator: (patch) => this.net.spectatorControl(patch),
       onReturnToLobby: () => {
@@ -398,6 +419,7 @@ class DarbarApp {
     document.body.classList.toggle("in-game", inGame);
     if (inGame) {
       this.table.render(this.root, { room: this.room, state: this.game });
+      this._updateMicUi();
     } else {
       this.lobby.render(this.root, {
         room: this.room,
@@ -409,8 +431,100 @@ class DarbarApp {
       });
     }
   }
+
+  _updateMicUi() {
+    const btn = document.getElementById("btn-mic");
+    if (btn) {
+      const st = this.micStatus?.engine || "idle";
+      btn.classList.toggle("is-listening", st === "listening");
+      btn.classList.toggle("is-loading", st === "loading");
+      if (st === "loading") {
+        btn.textContent = `TinyASR ${Math.round((this.micStatus.progress || 0) * 100)}%`;
+      } else if (st === "listening") {
+        btn.textContent = this.voiceCmd.backend === "tinyasr" ? "● Mic (TinyASR)" : "● Mic (Live)";
+      } else if (st === "error") {
+        btn.textContent = "Mic Retry";
+      } else {
+        btn.textContent = "Mic Cmds";
+      }
+    }
+    const pill = document.getElementById("mic-transcript");
+    if (pill) {
+      const show = this.micStatus?.engine === "listening" || this.micStatus?.engine === "loading";
+      pill.hidden = !show;
+      pill.textContent = this.micStatus?.engine === "loading"
+        ? (this.micStatus.text || "Loading TinyASR…")
+        : (this.micTranscript ? `“${this.micTranscript}”` : "Say: Tax, Chori, Chunauti, Allow, Block…");
+    }
+  }
+
+  _handleVoiceCommand(cmd, text) {
+    const state = this.game;
+    const viewerId = state?.viewerPlayerId;
+    if (!state || !viewerId) return;
+    const lm = state.legalMoves || {};
+
+    if (cmd.kind === "challenge" && lm.canChallenge) {
+      this.net.sendCommand({ type: "challenge", playerId: viewerId });
+      toast(`Voice: Chunauti! (“${text}”)`);
+      return;
+    }
+    if (cmd.kind === "allow" && lm.canPass) {
+      this.net.sendCommand({ type: "pass", playerId: viewerId });
+      toast(`Voice: Allow (“${text}”)`);
+      return;
+    }
+    if (cmd.kind === "escape" && state.phase === "BALIDHAAN_ESCAPE" && lm.canBalidhaanEscape) {
+      this.net.sendCommand({ type: "balidhaan_escape", playerId: viewerId });
+      toast("Voice: Escape (5c)");
+      return;
+    }
+    if (cmd.kind === "discard" && lm.canMaarKaatDiscard) {
+      this.net.sendCommand({ type: "maarkaat_discard", playerId: viewerId });
+      toast("Voice: Discard");
+      return;
+    }
+    if (cmd.kind === "absent" && lm.canMaarKaatClaimAbsent) {
+      this.net.sendCommand({ type: "maarkaat_claim_absent", playerId: viewerId });
+      toast("Voice: Claim absent");
+      return;
+    }
+    if (cmd.kind === "block" && lm.canBlockWithRoles?.length > 0) {
+      if (lm.blockRequiresPair) {
+        if (cmd.role && lm.canBlockWithRoles.includes(cmd.role)) {
+          this.net.sendCommand({ type: "block", playerId: viewerId, role: cmd.role });
+          toast(`Voice: 2× ${cmd.role} block!`);
+        } else {
+          document.querySelector("[data-voice-block]")?.click();
+        }
+      } else if (cmd.role && lm.canBlockWithRoles.includes(cmd.role)) {
+        this.net.sendCommand({ type: "block", playerId: viewerId, role: cmd.role });
+        toast(`Voice: ${cmd.role} block!`);
+      } else if (lm.canBlockWithRoles.length === 1) {
+        const onlyRole = lm.canBlockWithRoles[0];
+        this.net.sendCommand({ type: "block", playerId: viewerId, role: onlyRole });
+        toast(`Voice: ${onlyRole} block!`);
+      } else {
+        document.querySelector("[data-voice-block]")?.click();
+      }
+      return;
+    }
+    if (cmd.kind === "action" && lm.canDeclareAction && lm.allowedActions?.includes(cmd.action)) {
+      const needsTarget = Boolean(lm.validTargetIdsByAction?.[cmd.action]?.length);
+      if (cmd.action === "maarkaat" && cmd.role && lm.allowedPurgeRoles?.includes(cmd.role)) {
+        this.net.sendCommand({ type: "declare_action", playerId: viewerId, action: "maarkaat", purgedRole: cmd.role });
+        toast(`Voice: MaarKaat (${cmd.role})`);
+      } else if (!needsTarget && cmd.action !== "maarkaat") {
+        this.net.sendCommand({ type: "declare_action", playerId: viewerId, action: cmd.action });
+        toast(`Voice: ${cmd.action.replace("_", " ")}`);
+      } else {
+        document.querySelector(`[data-action-btn="${cmd.action}"]`)?.click();
+      }
+    }
+  }
 }
 
 window.addEventListener("DOMContentLoaded", () => {
+  initPalaceParallax();
   window.__darbarApp = new DarbarApp();
 });

@@ -449,7 +449,7 @@ function applyInfluenceLossToCard(
         state,
         events,
         "coins_transferred",
-        `${victim.name}'s ${returnedCoins} coin${returnedCoins === 1 ? "" : "s"} return to the Rajkosh.`,
+        `${victim.name}'s ${returnedCoins} coin${returnedCoins === 1 ? "" : "s"} return to the Khazana.`,
         {
           fromId: victim.id,
           toId: "treasury",
@@ -1055,7 +1055,7 @@ function resolveAction(
         state,
         events,
         "coins_transferred",
-        `${actor.name} receives ${QARZ_AMOUNT} coins from the Rajkosh (Qarz).`,
+        `${actor.name} receives ${QARZ_AMOUNT} coins from the Khazana (Qarz).`,
         {
           fromId: "treasury",
           toId: actor.id,
@@ -1087,7 +1087,7 @@ function resolveAction(
         state,
         events,
         "coins_transferred",
-        `${actor.name} collects ${TAX_AMOUNT} coins from the Rajkosh (Tax).`,
+        `${actor.name} collects ${TAX_AMOUNT} coins from the Khazana (Tax).`,
         {
           fromId: "treasury",
           toId: actor.id,
@@ -1358,7 +1358,7 @@ function handleDeclareAction(
         state,
         events,
         "coins_transferred",
-        `${actor.name} receives ${KAMAAI_AMOUNT} coin from the Rajkosh.`,
+        `${actor.name} receives ${KAMAAI_AMOUNT} coin from the Khazana.`,
         {
           fromId: "treasury",
           toId: actor.id,
@@ -1405,7 +1405,7 @@ function handleDeclareAction(
         state,
         events,
         "coins_transferred",
-        `${actor.name} pays ${HATHYA_COST} coins to the Rajkosh for Hathya.`,
+        `${actor.name} pays ${HATHYA_COST} coins to the Khazana for Hathya.`,
         {
           fromId: actor.id,
           toId: "treasury",
@@ -1593,7 +1593,7 @@ function handleDeclareAction(
         state,
         events,
         "coins_transferred",
-        `${actor.name} pays ${VADH_COST} coins to the Rajkosh for Vadh.`,
+        `${actor.name} pays ${VADH_COST} coins to the Khazana for Vadh.`,
         {
           fromId: actor.id,
           toId: "treasury",
@@ -1608,7 +1608,7 @@ function handleDeclareAction(
       actor.coins -= MAARKAAT_COST;
       state.treasury += MAARKAAT_COST;
       actor.stats.maarkaatsLaunched += 1;
-      // 5-coin cost stays in Rajkosh even if bluff is caught (coinsEscrowed = 0)
+      // 5-coin cost stays in Khazana even if bluff is caught (coinsEscrowed = 0)
       state.pendingAction = createBasePendingAction(
         "maarkaat",
         actor.id,
@@ -1637,7 +1637,7 @@ function handleDeclareAction(
         state,
         events,
         "coins_transferred",
-        `${actor.name} pays ${MAARKAAT_COST} coins to the Rajkosh for MaarKaat.`,
+        `${actor.name} pays ${MAARKAAT_COST} coins to the Khazana for MaarKaat.`,
         {
           fromId: actor.id,
           toId: "treasury",
@@ -1652,7 +1652,7 @@ function handleDeclareAction(
       actor.coins -= BALIDHAAN_COST;
       state.treasury += BALIDHAAN_COST;
       actor.stats.balidhaansLaunched += 1;
-      // 10-coin entry remains in Rajkosh even if bluff is caught (coinsEscrowed = 0)
+      // 10-coin entry remains in Khazana even if bluff is caught (coinsEscrowed = 0)
       state.pendingAction = createBasePendingAction(
         "balidhaan",
         actor.id,
@@ -1681,7 +1681,7 @@ function handleDeclareAction(
         state,
         events,
         "coins_transferred",
-        `${actor.name} pays ${BALIDHAAN_COST} coins to the Rajkosh for Balidhaan.`,
+        `${actor.name} pays ${BALIDHAAN_COST} coins to the Khazana for Balidhaan.`,
         {
           fromId: actor.id,
           toId: "treasury",
@@ -2076,7 +2076,7 @@ function handleChallenge(
       },
     );
 
-    // Refund Vadh coins ONLY (MaarKaat 5c and Balidhaan 10c stay in Rajkosh!)
+    // Refund Vadh coins ONLY (MaarKaat 5c and Balidhaan 10c stay in Khazana!)
     if (pa.type === "vadh" && pa.coinsEscrowed > 0) {
       const refund = pa.coinsEscrowed;
       pa.coinsEscrowed = 0;
@@ -2086,7 +2086,7 @@ function handleChallenge(
         state,
         events,
         "coins_transferred",
-        `${actor.name} is refunded ${refund} coins from the Rajkosh.`,
+        `${actor.name} is refunded ${refund} coins from the Khazana.`,
         {
           fromId: "treasury",
           toId: actor.id,
@@ -2450,7 +2450,7 @@ function handleBalidhaanEscape(
     state,
     events,
     "coins_transferred",
-    `${defender.name} pays ${BALIDHAAN_ESCAPE_COST} coins to the Rajkosh.`,
+    `${defender.name} pays ${BALIDHAAN_ESCAPE_COST} coins to the Khazana.`,
     {
       fromId: defender.id,
       toId: "treasury",

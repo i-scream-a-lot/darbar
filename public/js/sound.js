@@ -7,17 +7,32 @@
 const MUTE_KEY = "darbar_audio_muted";
 const VOICE_KEY = "darbar_voice_enabled";
 
-const ACTION_SPEECH = {
-  kamaai: "Income",
-  qarz: "Foreign aid",
-  tax: "Tax",
-  chori: "Steal",
-  loot_single: "Loot",
-  loot_table: "Table loot",
-  adal_badal: "Swap",
-  vadh: "Assassinate",
-  hathya: "Coup",
-  balidhaan: "Sacrifice",
+const ACTION_BANTER = {
+  kamaai: ["Pocket one.", "Easy coin, safe.", "Taking one."],
+  qarz: ["Grabbing two.", "Two from the Khazana.", "Taking two."],
+  tax: ["Tax time! Three.", "Collecting three.", "Three for the purse."],
+  chori: ["Snatching two!", "Yoink — two coins!", "Hand over two!"],
+  loot_single: ["Big loot! Three!", "Raiding three!"],
+  loot_table: ["Table loot! Pay up!", "Everyone toss in one!"],
+  adal_badal: ["Swapping cards.", "Fresh peek.", "Mixing the hand."],
+  vadh: ["Hit ordered!", "Blade out!", "Strike!"],
+  hathya: ["Coup time!", "Eight down — no blocking!", "Big swing!"],
+  balidhaan: ["Sacrifice! Pay five or drop!", "Perilous sacrifice!"],
+};
+
+const REACTION_BANTER = {
+  block: (role, isPair) => isPair
+    ? ["Double block!", "Whoa — pair block!"]
+    : [`Hold up — ${role} block!`, `Blocked by ${role}!`, `${role} says no!`],
+  challenge: ["Chunauti! Prove it!", "Calling bluff!", "Show it!"],
+  caught: ["Busted!", "Bluff caught!", "Nice try — caught!"],
+  proven: ["Checks out!", "Real deal!", "Oops — legit!"],
+  maarkaat_discard: ["Tossed!", "Dropped one."],
+  maarkaat_claim_absent: ["None here.", "Clean hands."],
+  balidhaan_escape: ["Escaped for five!", "Bought out!"],
+  eliminated: ["Outta court!", "Exiled!"],
+  win: ["Hoon main Samrat!", "Crown claimed!"],
+  start: ["Courts open — begin!", "Cards out — let's play!"],
 };
 
 class DarbarSoundEngine {
@@ -29,6 +44,7 @@ class DarbarSoundEngine {
     this._voiceEnabled = this._loadBool(VOICE_KEY, true);
     this._preferredVoice = null;
     this._lastSpokenAt = 0;
+    this._lastCueKey = {};
     this._bindUnlock();
     this._initVoices();
   }
@@ -345,9 +361,19 @@ class DarbarSoundEngine {
     }
   }
 
+  _pickBanter(key, options) {
+    if (!Array.isArray(options) || options.length === 0) return "";
+    if (options.length === 1) return options[0];
+    const prev = this._lastCueKey[key];
+    const pool = options.filter((o) => o !== prev);
+    const chosen = pool[Math.floor(Math.random() * pool.length)] || options[0];
+    this._lastCueKey[key] = chosen;
+    return chosen;
+  }
+
   /**
-   * Reacts ONLY with crisp SFX + succinct action cues (no player names!).
-   * Player identity is communicated visually via House Color glow.
+   * Reacts with crisp SFX + colloquial, succinct action/counteraction banter
+   * (zero player names — House Color glow shows who acted).
    */
   reactToEvents(events, viewerPlayerId = null) {
     if (!Array.isArray(events) || events.length === 0) return;
@@ -359,52 +385,57 @@ class DarbarSoundEngine {
       if (ev.type === "game_started") {
         this.tabla();
         this.cardFlip();
-        cue = "Begin.";
+        cue = this._pickBanter("start", REACTION_BANTER.start);
       } else if (ev.type === "turn_started" && viewerPlayerId && ev.actorId === viewerPlayerId) {
         this.yourTurn();
       } else if (ev.type === "action_declared") {
         this.action(ev.action);
         if (ev.action === "maarkaat") {
           const role = ev.message.match(/purging\s+([A-Za-z]+)/i)?.[1] || "";
-          cue = role ? `Purge ${role}.` : "Purge.";
+          cue = role
+            ? this._pickBanter("maarkaat", [`Purge ${role}!`, `Show your ${role}!`])
+            : "Purge time!";
           cuePriority = true;
-        } else if (ACTION_SPEECH[ev.action]) {
-          cue = `${ACTION_SPEECH[ev.action]}.`;
+        } else if (ACTION_BANTER[ev.action]) {
+          cue = this._pickBanter(ev.action, ACTION_BANTER[ev.action]);
           cuePriority = true;
         }
       } else if (ev.type === "block_declared") {
         this.block();
-        cue = ev.roleCount === 2 ? "Pair block." : `${ev.role} block.`;
+        cue = this._pickBanter(
+          `block_${ev.role}_${ev.roleCount}`,
+          REACTION_BANTER.block(ev.role, ev.roleCount === 2),
+        );
         cuePriority = true;
       } else if (ev.type === "action_challenged" || ev.type === "block_challenged") {
         this.challenge();
-        cue = "Challenge!";
+        cue = this._pickBanter("challenge", REACTION_BANTER.challenge);
         cuePriority = true;
       } else if (ev.type === "challenge_succeeded_bluff_caught") {
         this.bluffCaught();
-        cue = "Bluff caught!";
+        cue = this._pickBanter("caught", REACTION_BANTER.caught);
         cuePriority = true;
       } else if (ev.type === "challenge_failed_proof_revealed") {
         this.proven();
-        cue = "Proven.";
+        cue = this._pickBanter("proven", REACTION_BANTER.proven);
         cuePriority = true;
       } else if (ev.type === "maarkaat_discard") {
         this.sealStamp();
-        cue = "Discarded.";
+        cue = this._pickBanter("discard", REACTION_BANTER.maarkaat_discard);
       } else if (ev.type === "maarkaat_claim_absent") {
         this.click();
-        cue = "None.";
+        cue = this._pickBanter("absent", REACTION_BANTER.maarkaat_claim_absent);
       } else if (ev.type === "balidhaan_escape") {
         this.block();
-        cue = "Escaped.";
+        cue = this._pickBanter("escape", REACTION_BANTER.balidhaan_escape);
         cuePriority = true;
       } else if (ev.type === "player_eliminated") {
         this.sealStamp();
-        cue = "Eliminated.";
+        cue = this._pickBanter("eliminated", REACTION_BANTER.eliminated);
         cuePriority = true;
       } else if (ev.type === "anti_draw_win" || ev.type === "game_over") {
         this.win();
-        cue = "Victory!";
+        cue = this._pickBanter("win", REACTION_BANTER.win);
         cuePriority = true;
       }
     }

@@ -92,7 +92,7 @@ export const ACTION_DEFS: Record<ActionType, ActionDefinition> = {
     blockableBy: "none",
     blockingRoles: [],
     blockRequiresPair: false,
-    description: "Take 1 coin from the Rajkosh (Treasury). Cannot be blocked or challenged.",
+    description: "Take 1 coin from the Khazana (Treasury). Cannot be blocked or challenged.",
   },
   qarz: {
     type: "qarz",
@@ -109,7 +109,7 @@ export const ACTION_DEFS: Record<ActionType, ActionDefinition> = {
     blockableBy: "anyone",
     blockingRoles: ["Tahsildar"],
     blockRequiresPair: false,
-    description: "Take 2 coins from the Rajkosh. Any player claiming Tahsildar can block.",
+    description: "Take 2 coins from the Khazana. Any player claiming Tahsildar can block.",
   },
   hathya: {
     type: "hathya",
@@ -143,7 +143,7 @@ export const ACTION_DEFS: Record<ActionType, ActionDefinition> = {
     blockableBy: "none",
     blockingRoles: [],
     blockRequiresPair: false,
-    description: "Claim Tahsildar to take 3 coins from the Rajkosh. Can be challenged by anyone.",
+    description: "Claim Tahsildar to take 3 coins from the Khazana. Can be challenged by anyone.",
   },
   vadh: {
     type: "vadh",
@@ -316,9 +316,9 @@ export const ROLE_DEFS: Record<Role, RoleDefinition> = {
   Tahsildar: {
     role: "Tahsildar",
     title: "The Tahsildar",
-    epithet: "Collector of the Rajkosh",
+    epithet: "Collector of the Khazana",
     accentColor: "#D97706",
-    actionSummary: "Tax: Take 3 coins from the Rajkosh",
+    actionSummary: "Tax: Take 3 coins from the Khazana",
     blockSummary: "Blocks Qarz (Foreign Aid) from any player",
     lore: "Every caravan crossing the gates pays tribute to his saffron ledger. Foreign credit enters only with his seal.",
   },

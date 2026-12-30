@@ -300,7 +300,7 @@ export class BotBrainManager {
       candidates.push({
         cmd: { type: "declare_action", playerId: bot.id, action: "kamaai" },
         label: "Kamaai",
-        reason: "Safe +1 coin from the Rajkosh.",
+        reason: "Safe +1 coin from the Khazana.",
         score: isGM(difficulty) && bot.coins === 7 ? 5.6 : 2.1,
       });
     }

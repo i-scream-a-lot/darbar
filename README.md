@@ -16,7 +16,7 @@ Server binds to `http://localhost:8080` by default (configurable via `PORT` and 
 
 ## Darbar Rules Summary
 
-- **Players:** 2–6 (starting with 2 face-down Influence cards and 2 coins from the **Rajkosh**).
+- **Players:** 2–6 (starting with 2 face-down Influence cards and 2 coins from the **Khazana**).
 - **Deck:**
   - **2–3 players (20 cards):** 4× `Yuvaraj`, 4× `Senapati`, 4× `Jasoos`, 4× `Mantri`, 4× `Tahsildar`.
   - **4–6 players (21 cards):** adds 1× `Vetal`.
@@ -29,7 +29,7 @@ Server binds to `http://localhost:8080` by default (configurable via `PORT` and 
 
 ## Explicit Engine Assumptions for Rulebook Ambiguities
 
-1. **Balidhaan Step 1 vs Step 2 refund:** The rulebook states in Step 1 that challengers who paid a 5-coin escape/escrow are refunded if Vetal is caught bluffing, even though Step 2 is when players pay the 5-coin escape. The engine executes Step 1 challenge before Step 2 escapes, keeping the 10-coin entry in the Rajkosh on failed bluff.
+1. **Balidhaan Step 1 vs Step 2 refund:** The rulebook states in Step 1 that challengers who paid a 5-coin escape/escrow are refunded if Vetal is caught bluffing, even though Step 2 is when players pay the 5-coin escape. The engine executes Step 1 challenge before Step 2 escapes, keeping the 10-coin entry in the Khazana on failed bluff.
 2. **MaarKaat "forfeiting replacement draw":** On the 1st wrong absence challenge, the initiator loses 1 Influence (choosing if holding 2); on the 2nd wrong challenge, the initiator loses all remaining Influence immediately.
 3. **Table Loot 0-coin / 1-card defenders:** 0-coin players are skipped (yield 0, no debt). 1-card players cannot claim a pair and automatically yield 1 coin after the action-challenge window passes.
 4. **Frontend UI:** The full Darbar frontend (`public/`), bespoke Mughal/Indo-Persian card art (`public/assets/cards/`), animations, backend engine, bot AI, belief tracker, room manager, accounts API, and tests are updated exclusively for Darbar (supporting `LOOT_TABLE_RESPONSE`, `MAARKAAT_RESPONSE`, `MAARKAAT_CHALLENGE_DECISION`, `BALIDHAAN_ESCAPE`, named pair blocks, and `purgedRole` selection).
