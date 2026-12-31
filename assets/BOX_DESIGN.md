@@ -52,4 +52,18 @@ Designed as a **magnetic clamshell rigid book box** inspired by heirloom Indian 
 | **Card Format** | Poker (`63.5 × 88 mm`, sleeved-friendly well) | Tarot (`70 × 120 mm`, gilded edges, sleeved-fit) |
 | **Coins & Extras** | `75`-value punchboard in velvet *potli* | Stamped brass Mohurs + folded cloth runner |
 
+## Print Typography & Foil-Die Vectors (`Mirudhula v0.300`)
+
+All physical print `DARBAR` titles, spines, rulebook cover, and QR companion card use the exact **Mirudhula** (`v0.300`) Madhubani figurative display typeface from [`i-scream-a-lot/mirudhula-typeface`](https://github.com/i-scream-a-lot/mirudhula-typeface). Pre-flattened Y-down pure-vector SVGs (zero negative-scale matrices, safe for Illustrator, CorelDRAW, InDesign, and hot-foil die tooling) are saved under [`./print/`](./print/):
+
+| File | Variant | Intended Use |
+| --- | --- | --- |
+| [`print/darbar-wordmark-mirudhula-unique-gold.svg`](./print/darbar-wordmark-mirudhula-unique-gold.svg) | Unique royal cast (`D · A · R · B · A.alt · R.alt`, zero duplicate figures) | Box cover, inner lid, QR card & digital mockups |
+| [`print/darbar-wordmark-mirudhula-unique-die.svg`](./print/darbar-wordmark-mirudhula-unique-die.svg) | Solid `#000000` positive mask (unique cast) | Hot-foil brass stamping / emboss die plate |
+| [`print/darbar-wordmark-mirudhula-unique-dark.svg`](./print/darbar-wordmark-mirudhula-unique-dark.svg) | Espresso bronze `#451a03` (unique cast) | Light parchment interiors & rulebook headers |
+| [`print/darbar-wordmark-mirudhula-regular-gold.svg`](./print/darbar-wordmark-mirudhula-regular-gold.svg) | Standard base `A–Z` (`D · A · R · B · A · R`) | Alternate horizontal print lockup |
+| [`print/darbar-wordmark-mirudhula-regular-die.svg`](./print/darbar-wordmark-mirudhula-regular-die.svg) | Solid `#000000` positive mask (base `A–Z`) | Alternate foil-die / laser-etch mask |
+| [`print/darbar-spine-mirudhula-unique-gold.svg`](./print/darbar-spine-mirudhula-unique-gold.svg) | Vertical stacked spine (unique cast) | Box spine gold-foil preview |
+| [`print/darbar-spine-mirudhula-unique-die.svg`](./print/darbar-spine-mirudhula-unique-die.svg) | Solid `#000000` vertical stacked spine | Box spine foil-die tooling |
+
 > **Pre-production check:** Confirm final card sleeve thickness, metal vs. punchboard coin height, and real UPC/EAN barcode (the barcode shown in the mockup is a placeholder). Request **one physical white dummy + one printed wet proof** to verify magnet pull strength, foil registration, and zero coin rattle during shipping.
