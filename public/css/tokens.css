@@ -158,23 +158,21 @@ body {
 
 .palace-pillar {
   position: absolute;
-  top: -8px;
-  height: 104vh;
-  max-height: 1120px;
+  top: -12px;
+  bottom: -16px;
+  height: calc(100% + 28px);
   width: auto;
-  max-width: 24vw;
-  object-fit: cover;
-  object-position: left top;
+  max-width: none;
   filter: drop-shadow(0 18px 36px rgba(0, 0, 0, 0.62)) saturate(1.42) contrast(1.06) brightness(1.04);
   opacity: 0.96;
 }
 
 .palace-pillar--left {
-  left: clamp(-24px, -0.8vw, 0px);
+  left: clamp(-95px, -4.2vw, -20px);
 }
 
 .palace-pillar--right {
-  right: clamp(-24px, -0.8vw, 0px);
+  right: clamp(-95px, -4.2vw, -20px);
   transform: scaleX(-1);
 }
 
@@ -196,29 +194,30 @@ body {
 }
 
 /* Layer 3: Life-size welcoming royal bronze elephant statues behind the pillars
-   (legs & plinth cropped below the viewport so only torso, face & raised trunk tower into frame) */
+   (legs & plinth cropped below lower panels/viewport so towering faces, tusks & raised trunks greet the court) */
 .palace-layer--elephants {
   transform: translate3d(calc(var(--px) * -15px), calc(var(--py) * -7px), 0);
 }
 
 .palace-elephant-wrap {
   position: absolute;
-  bottom: clamp(-100px, -7vh, -30px);
-  width: clamp(500px, 48vw, 790px);
+  top: clamp(190px, 22vh, 260px);
+  width: clamp(460px, 41vw, 660px);
   pointer-events: none;
-  transition: bottom 0.6s ease, width 0.6s ease, opacity 0.6s ease, filter 0.6s ease;
+  transition: top 0.6s ease, bottom 0.6s ease, width 0.6s ease, opacity 0.6s ease, filter 0.6s ease;
 }
 
 .palace-elephant-wrap--left {
-  left: clamp(-160px, -9.5vw, -70px);
+  left: clamp(-70px, -2.8vw, -4px);
 }
 
 .palace-elephant-wrap--right {
-  right: clamp(-160px, -9.5vw, -70px);
+  right: clamp(-70px, -2.8vw, -4px);
   transform: scaleX(-1);
 }
 
 body.in-game .palace-elephant-wrap {
+  top: auto;
   bottom: clamp(-180px, -20vh, -100px);
   width: clamp(320px, 34vw, 520px);
 }
@@ -227,18 +226,20 @@ body.in-game .palace-elephant-wrap {
   display: block;
   width: 100%;
   height: auto;
-  filter: drop-shadow(0 26px 52px rgba(0, 0, 0, 0.9)) saturate(1.28) brightness(1.06) contrast(1.08);
+  -webkit-mask-image: linear-gradient(to bottom, #000 0%, #000 54%, rgba(0, 0, 0, 0.5) 66%, transparent 77%);
+  mask-image: linear-gradient(to bottom, #000 0%, #000 54%, rgba(0, 0, 0, 0.5) 66%, transparent 77%);
+  filter: drop-shadow(0 26px 52px rgba(0, 0, 0, 0.92)) saturate(1.32) brightness(1.12) contrast(1.08);
 }
 
 /* Warm flickering diya aura aligned right over the elephant's raised trunk lamp */
 .elephant-diya-halo {
   position: absolute;
-  top: 8%;
-  right: 4%;
-  width: 34%;
-  height: 30%;
+  top: -2%;
+  right: -2%;
+  width: 28%;
+  height: 24%;
   border-radius: 50%;
-  background: radial-gradient(circle, rgba(254, 240, 138, 0.72) 0%, rgba(245, 158, 11, 0.28) 42%, transparent 72%);
+  background: radial-gradient(circle, rgba(254, 240, 138, 0.78) 0%, rgba(245, 158, 11, 0.32) 42%, transparent 72%);
   filter: blur(4px);
   animation: diyaFlicker 2.8s ease-in-out infinite;
 }
@@ -277,10 +278,10 @@ body.in-game .palace-veil {
 }
 
 @media (max-width: 760px) {
-  .palace-pillar { max-width: 30vw; opacity: 0.72; }
-  .palace-elephant-wrap { width: 320px; bottom: -115px; opacity: 0.86; }
-  .palace-elephant-wrap--left { left: -90px; }
-  .palace-elephant-wrap--right { right: -90px; }
+  .palace-pillar { max-width: 30vw; width: 28vw; opacity: 0.72; }
+  .palace-elephant-wrap { top: 210px; bottom: auto; width: 290px; opacity: 0.86; }
+  .palace-elephant-wrap--left { left: -75px; }
+  .palace-elephant-wrap--right { right: -75px; }
   .palace-garlands-img { width: 122vw; top: 56px; }
   .palace-arch-img { width: 132vw; }
 }
