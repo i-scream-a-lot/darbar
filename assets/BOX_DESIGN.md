@@ -30,11 +30,11 @@ Designed as a **magnetic clamshell rigid book box** inspired by heirloom Indian 
 ![Darbar Open Compact Box and Zero-Waste 3-Bay Velvet Insert Tray](./box_03_open_insert.png)
 
 - **Inside lid:** Printed gold *zari* damask pattern (matching [`public/assets/cards/card-back.jpg`](../public/assets/cards/card-back.jpg)) with **Mirudhula all-alt `DARBAR · दरबार`** and *“Hoon main Samrat.”* welcome decree.
-- **Insert material:** Flocked deep-plum velvet over rigid tray (Collector's) or recyclable molded paper-pulp (Standard) engineered for **zero dead space** (`144 × 110 × 32 mm` inner cavity in Tier 1):
-  - **Bay 1 (Top-Left, `68 × 94 mm`):** Sleeved-fit deck well holding `25` cards (`21 + 3` Role Cards + QR Card), `6` card-size House Reference Mats (`66 × 91 mm`), and the circular **`64 mm` felt Escrow Ring** nestled flat on top.
+- **Insert material:** Flocked deep-plum velvet over rigid tray (Collector's) or recyclable molded paper-pulp (Standard) engineered for **zero dead space** (`144 × 110 × 34 mm` inner cavity in Tier 1):
+  - **Bay 1 (Top-Left, `68 × 94 mm`):** `25` sleeved cards (`21 + 3` Role Cards + QR Card, `~14 mm`) + the circular **`64 mm` felt Escrow Ring** (`~2.5 mm`) resting flat on top.
   - **Bay 2 (Top-Right, `32 × 94 mm`):** Vertical padded **7-slot velvet ring-roll column** holding all **6 adjustable House Signet Rings** (`Ruby`–`Coral`) + 1 wider ruby-cabochon **Samrat Lotus-Crown Ring** upright — zero wasted width.
-  - **Bay 3 (Bottom full-width, `104 × 40 × 30 mm` = `125 cm³`):** Snug crimson velvet *potli* holding all `59` Mohur coins (`75` total value; `~76 cm³` loose packed volume) with zero rattle.
-  - **Recessed top lip:** Flat `104 × 138 mm` saddle-stitched **`16 pp` Rulebook** (`~3 mm` thick) rests cleanly across the entire top lip right beneath the hinged lid.
+  - **Bay 3 (Bottom full-width, `104 × 40 × 27 mm` = `112 cm³`):** **One snug crimson velvet *potli*** filling the entire trough — holding **all `59` Mohur coins** (`55 × 1-Mohur + 4 × 5-Mohur` = `75` total value; `~76 cm³` loose packed volume) inside the pouch with no separate loose-coin slots.
+  - **Full-width recessed top lip (`5.5 mm`):** **`6×` full-size double-sided House Reference Mats** (`106 × 138 mm`, `~2.7 mm` stack — large enough to read all 11 actions cleanly, *not* Poker-card sized) + **`16 pp` Rulebook** (`106 × 138 mm`, `~2.8 mm`) lift flat off the tray right under the lid.
 
 ---
 
@@ -42,16 +42,17 @@ Designed as a **magnetic clamshell rigid book box** inspired by heirloom Indian 
 
 ![Darbar Compact Flat Rigid Book-Box Dieline and SKU Comparison](./box_04_dieline_spec.png)
 
-| Spec | Tier 1 · Compact Travel (**−49% vol**) | Tier 2 · Compact Tarot (**−56% vol**) |
+| Spec | Tier 1 · Compact Travel (**−46% vol**) | Tier 2 · Compact Tarot (**−54% vol**) |
 | --- | --- | --- |
-| **Outer Size (`H × W × D`)** | **`150 × 116 × 38 mm`** (`~5.9 × 4.6 × 1.5 in`) | **`178 × 128 × 44 mm`** (`~7.0 × 5.0 × 1.7 in`) |
-| **Previous Size / Volume** | *was `185 × 135 × 52 mm` (`1,299 cm³` → `661 cm³`)* | *was `225 × 165 × 62 mm` (`2,302 cm³` → `1,002 cm³`)* |
-| **Inner Cavity** | `144 × 110 × 32 mm` (`346 mm` flat wrap + `36` bleed) | `171 × 121 × 37 mm` (`388 mm` flat wrap + `36` bleed) |
+| **Outer Size (`H × W × D`)** | **`150 × 116 × 40 mm`** (`~5.9 × 4.6 × 1.6 in`) | **`178 × 128 × 46 mm`** (`~7.0 × 5.0 × 1.8 in`) |
+| **Previous Size / Volume** | *was `185 × 135 × 52 mm` (`1,299 cm³` → `696 cm³`)* | *was `225 × 165 × 62 mm` (`2,302 cm³` → `1,048 cm³`)* |
+| **Inner Cavity** | `144 × 110 × 34 mm` (`352 mm` flat wrap + `36` bleed) | `171 × 121 × 39 mm` (`394 mm` flat wrap + `36` bleed) |
 | **Board Stock** | `2.0 mm` rigid FSC greyboard | `2.5 mm` rigid FSC greyboard + brass corner caps |
 | **Outer Wrap** | `157 gsm` soft-touch matte (`Pantone 209 C` plum) | Textured linen wrap + spot UV *jali* pattern |
 | **Foil / Finish** | Antique gold hot-foil + card-color attire pass | Gold foil + multi-level emboss + ribbon lift |
-| **Card Format** | Poker (`63.5 × 88 mm`, 25 sleeved + 6 mats + Escrow) | Tarot (`70 × 120 mm`, gilded edges, sleeved-fit) |
-| **Coins & Extras** | `75`-value punchboard in `125 cm³` velvet *potli* | Stamped brass Mohurs in `133 cm³` *potli* |
+| **Bay 1 (Cards & Escrow)** | Poker `63.5×88 mm` (25 sleeved) + `64 mm` felt Escrow | Tarot `70×120 mm` (25 sleeved) + felt Escrow |
+| **Top Lip (Mats & Rulebook)** | Full-size `6×` mats + `16 pp` Rulebook (`106×138 mm`) | Full-size `6×` Tarot mats + `16 pp` Rulebook |
+| **Bay 3 (Potli Only)** | Single `112 cm³` *potli* (`55×1 + 4×5` inside) | Single `133 cm³` *potli* (brass Mohurs inside) |
 
 ## Print Typography & Foil-Die Vectors (`Mirudhula v0.300` — All-Alt + Influence Card Colors)
 
